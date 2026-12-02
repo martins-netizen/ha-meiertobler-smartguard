@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -15,13 +15,18 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.translation import async_get_translations
 
 from custom_components.meiertobler_smartguard.api import (
+    SmartGuardApiClient,
     SmartGuardConnectionError,
     SmartGuardIdentity,
     SmartGuardInvalidResponseError,
     SmartGuardTimeoutError,
     SmartGuardUnsupportedDeviceError,
 )
-from custom_components.meiertobler_smartguard.const import DOMAIN
+from custom_components.meiertobler_smartguard.const import (
+    CONF_HEATING_CIRCUIT,
+    DOMAIN,
+    HeatingCircuit,
+)
 from custom_components.meiertobler_smartguard.issues import (
     async_create_configuration_issue,
 )
@@ -214,14 +219,32 @@ async def test_reconfigure_preserves_registry_and_clears_issue_after_reload(
     assert _issues(issue_registry)
 
     mock_api["get_identity"].return_value = TEST_IDENTITY
-    recovered = await hass.config_entries.flow.async_init(
-        DOMAIN, context=context.copy(), data={CONF_HOST: "recovered.local"}
-    )
+    with patch.object(
+        SmartGuardApiClient,
+        "async_discover_heating_circuits",
+        new=AsyncMock(return_value={HeatingCircuit.HK60: None}),
+    ) as discover:
+        recovered = await hass.config_entries.flow.async_init(
+            DOMAIN, context=context.copy(), data={CONF_HOST: "recovered.local"}
+        )
+        assert recovered["type"] is FlowResultType.FORM
+        assert recovered["step_id"] == "confirm_heating_circuit"
+        assert recovered["description_placeholders"] == {"circuit": "HK60"}
+        assert config_entry.data[CONF_HOST] == TEST_HOST
+        assert _issues(issue_registry)
+
+        recovered = await hass.config_entries.flow.async_configure(
+            recovered["flow_id"], {}
+        )
+
+    assert discover.await_count == 2
+    discover.assert_awaited_with(TEST_SERIAL_NUMBER)
     assert recovered["type"] is FlowResultType.ABORT
     assert recovered["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     assert config_entry.state is ConfigEntryState.LOADED
     assert config_entry.data[CONF_HOST] == "recovered.local"
+    assert config_entry.data[CONF_HEATING_CIRCUIT] == HeatingCircuit.HK60.value
     assert config_entry.unique_id == TEST_GLOBAL_DEVICE_ID
     assert not _issues(issue_registry)
     after = {

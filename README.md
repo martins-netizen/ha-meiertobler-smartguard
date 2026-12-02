@@ -93,50 +93,38 @@ separate Home Assistant configuration; they are not supplied by this integration
 
 ### New installation
 
-1. On **HA 2026.11+**, open **Settings → Marketplace** and acknowledge the
-   community-code notice if prompted. Search for **Meier Tobler SmartGuard**
-   and verify **martins-netizen/ha-meiertobler-smartguard**.
-2. Install the latest stable release. Marketplace opens setup; a first install
-   of an integration not previously loaded does not normally require a restart.
-3. If setup does not open, use **Settings → Devices & services → Add integration**
-   and select **Meier Tobler SmartGuard**.
-4. Enter the gateway hostname or IP address, without a scheme, port, path or
-   credentials. Keep the gateway on a trusted local network.
+On **HA 2026.11 or later**, install **Meier Tobler SmartGuard** under
+**Settings → Marketplace**. Next, open **Connect to SmartGuard** to enter the
+gateway's hostname or IP address. If setup does not open automatically, use
+**Settings → Devices & services → Integrations → Add integration**. From **0.9.0**, select
+**Find circuits**, then confirm the one circuit found or choose among those
+offered. See the [first setup steps](docs/INSTALLATION.md#connect-your-gateway) and
+[what to do if no circuit is found](docs/INSTALLATION.md#choose-a-heating-or-cooling-circuit).
 
-From **0.9.0**, setup discovers enabled HK50, HK60 and HK70 circuits with a
-readable operating status. Confirm the detected circuit or choose one if several
-are offered. Existing entries without a circuit setting continue to use HK60.
-See [circuit discovery and reconfiguration](docs/INSTALLATION.md#choose-a-heating-or-cooling-circuit).
-
-For **HA 2026.9 and 2026.10**, use SmartGuard **0.7.2** through HACS. Restart
-HA, then add the integration under **Settings → Devices & services**. The
-project is in the default catalogue. HA 2026.11 migrates existing HACS
-repositories to Marketplace.
+For **HA 2026.9 and 2026.10**, install SmartGuard **0.7.2** through
+[HACS](docs/INSTALLATION.md#older-ha-install-with-hacs).
 
 ### Update an existing installation
 
-1. On HA 2026.11+, install the offered update under **Settings → Updates**.
-   On older HA, upgrade Core first to install a SmartGuard release with the
-   new minimum. Use the existing HACS entry for releases compatible with older HA.
-2. Restart Home Assistant (Marketplace provides a repair notice), then check
-   entity availability. Updates still require a restart.
+Install the offered release under **Settings → Updates**, then restart Home
+Assistant. Keep your existing entry. On 0.9.0, entries without a circuit setting
+continue to use HK60 with their existing entity IDs and settings. See the
+[update guide](docs/INSTALLATION.md#update) for older HA and HACS.
 
-Keep the existing integration/config entry, entity IDs, settings and automations.
-If an older HACS entry does not offer the release, use **Update information**.
-Refreshing metadata does not install files.
+<a id="holiday-period-editor"></a>
 
-See the [installation guide](docs/INSTALLATION.md) for custom-repository and
-manual installation, rollback and removal.
+### Change an existing gateway entry
 
-### Holiday period editor
+Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**.
+On the gateway entry, choose the action for what you want to change.
 
-A guided **Configure** dialog edits the complete HK60 holiday period, with a
-concrete warning and explicit confirmation before any write. The two dates are
-read back; partial or unknown outcomes stop without automatic retry or rollback.
-The editor was introduced in 0.7.0; version 0.7.1 fixes date prefilling.
-Physical holiday operation still needs separate acceptance; lighting presence
-simulation is configured separately in Home Assistant.
-See [the holiday contract and plan](docs/HOLIDAY_MODE_PLAN.md).
+| To change | Choose |
+| --- | --- |
+| Gateway address or circuit | [Reconfigure](docs/INSTALLATION.md#change-the-gateway-address-or-circuit) in the three-dot menu |
+| HK60 holiday dates | The [Configure](docs/INSTALLATION.md#enter-holiday-dates) gear |
+
+See the [installation guide](docs/INSTALLATION.md) for other installation methods,
+rollback and removal.
 
 ## Compatibility and security
 
@@ -210,9 +198,23 @@ Ferienbeginn und -ende lassen sich über den geführten HK60-Ferieneditor mit
 ausdrücklicher Bestätigung ändern. Kalender, Dashboards, Anwesenheitssimulation
 und adaptives Vorheizen gehören zur separaten Home-Assistant-Konfiguration.
 
-Ab **0.9.0** erkennt die Einrichtung verfügbare Heizkreise nach Eingabe der
-Gateway-Adresse. HK50 und HK70 bieten lesende Sensoren. Bestehende Einträge
-ohne gespeicherte Auswahl verwenden weiterhin HK60.
+Ab **0.9.0** zeigt **Kreise suchen** nach Eingabe der Gateway-Adresse die
+verfügbaren Heiz-/Kühlkreise an. Bei einem Treffer **Diesen Kreis übernehmen**
+wählen. Bei mehreren einen auswählen und **Gewählten Kreis übernehmen** wählen.
+Ohne Treffer in SmartGuard prüfen, ob der gewünschte Kreis aktiviert ist, und
+erneut suchen. Bestehende Einträge ohne Auswahl verwenden weiterhin HK60.
+
+- **Neuinstallation:** Unter **Einstellungen → Marktplatz** «Meier Tobler
+  SmartGuard» installieren. Falls die Einrichtung danach nicht erscheint, unter
+  **Einstellungen → Geräte & Dienste → Integrationen → Integration hinzufügen**
+  «Meier Tobler SmartGuard» wählen.
+- **Adresse oder Kreis ändern:** Einstellungen → Geräte & Dienste → Integrationen
+  → Meier Tobler SmartGuard → Dreipunkt-Menü am Gateway-Eintrag → **Neu konfigurieren**.
+  Für einen Kreiswechsel die Adresse stehen lassen. Für eine reine
+  Adressänderung denselben Kreis wieder auswählen.
+- **HK60-Ferien ändern:** Am selben Gateway-Eintrag das Zahnrad
+  **Konfigurieren** wählen. Beginn und Ende eingeben und **Feriendaten prüfen**
+  wählen. Die Angaben bestätigen und **Ferienzeitraum speichern** wählen.
 
 Ab **0.8.0** liefert die lesende Aktion
 `meiertobler_smartguard.get_write_capabilities` die vorhandene HK60-Moduswahl,

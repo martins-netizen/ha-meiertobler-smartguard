@@ -3,14 +3,13 @@
 [Back to the overview](../README.md)
 
 SmartGuard **0.8.0 and newer** require **Home Assistant Core 2026.11.0 or newer**.
-Update Home Assistant before installing 0.8.0. Earlier supported Core releases
-shipped dependency versions with known vulnerabilities; remaining on the older
-integration does not correct those Core dependencies.
+Update Core first if your version is older. Earlier Core versions shipped
+dependencies with known vulnerabilities.
 
-| SmartGuard version | Compatible HA Core | Circuit setup and controls |
+| SmartGuard version | Compatible HA Core | Circuit setup |
 | --- | --- | --- |
-| 0.9.0 | 2026.11.0 or newer | Circuit detection during setup and reconfiguration, with HK60 control discovery |
-| 0.8.0 | 2026.11.0 or newer | HK60 setup and read-only HK60 control discovery |
+| 0.9.0 | 2026.11.0 or newer | Choose HK50, HK60 or HK70 if detected |
+| 0.8.0 | 2026.11.0 or newer | HK60 setup |
 | 0.7.2 | 2026.9.0 or newer | HK60 setup |
 
 [0.7.2](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/tag/v0.7.2)
@@ -23,39 +22,59 @@ See the [release notes for 0.9.0](RELEASE_NOTES_0.9.0.md) and
 
 ## Install with Marketplace (HA 2026.11+)
 
-1. Open **Settings → Marketplace** and acknowledge the community-code notice
-   if prompted. Search for **Meier Tobler SmartGuard** and verify
-   **martins-netizen/ha-meiertobler-smartguard**.
-2. Install the latest stable release. For a first installation not previously
-   loaded, Marketplace opens setup without a mandatory HA restart.
-3. If setup does not open, use **Settings → Devices & services → Add integration**
-   and select **Meier Tobler SmartGuard**.
-4. Enter the gateway hostname or IP address without a scheme, path, port or
-   credentials. Keep the gateway on a trusted local network.
+1. Open **Settings → Marketplace** and search for **Meier Tobler SmartGuard**.
+   Choose **martins-netizen/ha-meiertobler-smartguard** and select **Install**.
+2. After installation, continue with [first setup](#connect-your-gateway).
 
 This project is in the default catalogue. Catalogue installs and updates do not
 require GitHub authentication. HA 2026.11 automatically migrates existing HACS
 repositories; do not reinstall HACS or recreate configured entries. See the
 [official Marketplace guide](https://www.home-assistant.io/integrations/marketplace/).
 
+## Connect your gateway
+
+If Marketplace opens setup, use the **Connect to SmartGuard** form. To open it
+later, go to **Settings → Devices & services → Integrations → Add integration** and choose
+**Meier Tobler SmartGuard**. If installation raises a restart notice, restart
+Home Assistant first.
+
+In **Host or IP address**, enter the gateway's hostname or IP address. Enter
+only the address, without `http://`, a port, a path or credentials. Keep the
+gateway on a trusted local network. From **0.9.0**, select **Find circuits**.
+Earlier versions use HK60 and finish setup without a circuit choice.
+
 ## Choose a heating or cooling circuit
 
-From **0.9.0**, setup checks HK50, HK60 and HK70 when you enter the gateway
-address. It offers circuits that SmartGuard reports as enabled and that return a
-valid operating status. A circuit in standby can still be selected.
+From **0.9.0**, each SmartGuard entry uses one circuit. Home Assistant looks
+for enabled HK50, HK60 and HK70 circuits with a readable operating status.
+Standby counts as a valid status.
 
-- If one circuit is detected, confirm it. If several are detected, choose one.
-- If none are offered, check the circuit configuration in SmartGuard and submit
-  the gateway address again.
-- The selected circuit supplies the basic flow temperature, operating status,
-  selected/effective mode and season sensors. HK50 and HK70 are read-only.
-  The operating-mode control and holiday editor are available for HK60.
+| Circuits found | What to do |
+| --- | --- |
+| One | Check the circuit shown and select **Use this circuit**. |
+| Several | Pick one under **Heating or cooling circuit** and select **Use selected circuit**. |
+| None | Check that the circuit is enabled in SmartGuard, then select **Find circuits** again in Home Assistant. |
 
-Existing entries without an explicit selection continue to use HK60. To change
-the address or select another circuit on the same gateway, open **Settings →
-Devices & services → Meier Tobler SmartGuard**, then choose **Reconfigure** from
-the entry's three-dot menu. Review any circuit-specific dashboard and automation
-references after changing the selected circuit.
+HK50 and HK70 provide read-only sensors. HK60 also offers operating-mode
+control and the holiday editor.
+
+## Change the gateway address or circuit
+
+These steps apply from **0.9.0**. Earlier versions use **Reconfigure** to change
+the gateway address and keep HK60.
+
+1. Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**.
+   On the existing gateway entry, open the three-dot menu and select **Reconfigure**.
+2. Keep the displayed address if you are changing only the circuit. To change
+   the address, enter the new address for the same SmartGuard device. Select
+   **Find circuits**.
+3. [Confirm or choose the circuit](#choose-a-heating-or-cooling-circuit). To
+   change only the address, confirm or select the circuit you already use.
+   If that circuit is missing, close the form and check it in SmartGuard before
+   trying again. If you switch circuits, review dashboards and automations that
+   use the earlier circuit's entities.
+
+To change holiday dates, use [Configure on the HK60 gateway entry](#enter-holiday-dates).
 
 ## Older HA: install with HACS
 
@@ -63,7 +82,7 @@ references after changing the selected circuit.
    if needed, then search for **Meier Tobler SmartGuard** and verify the owner.
 2. Select the latest compatible release for your HA version and restart Home
    Assistant. SmartGuard 0.7.2 supports HA 2026.9 and 2026.10.
-3. Add the integration through **Settings → Devices & services** as above.
+3. [Connect your gateway](#connect-your-gateway). SmartGuard 0.7.2 uses HK60.
 
 ## Custom repository
 
@@ -81,20 +100,17 @@ install the release using the matching version-specific procedure above.
 
 ## Update
 
-**Prefer Marketplace/HACS for routine upgrades.** The manual ZIP is an alternative;
-private dashboard helpers do not update integration software. Keep a verified
-HA backup and the previous known-good version.
+1. Keep a verified backup. Install the offered SmartGuard release under
+   **Settings → Updates** on HA 2026.11+. On older HA, use the existing HACS
+   entry to install a compatible update.
+2. Restart Home Assistant, then check that your existing entities are available.
+   Marketplace provides a restart repair notice.
 
-On HA 2026.11+, install the offered release under **Settings → Updates**, then
-restart using the repair notice. On older HA, open the existing HACS entry,
-select an update compatible with that HA version and restart. Update Core
-before installing a release with the new minimum. Check entity availability
-before applying a new dashboard. Keep the existing config entry, entity IDs and
-personal settings.
-
-If older HACS does not offer the release, select **Update information**.
-Refreshing metadata does not install anything. Updates to already loaded
-integrations still need a restart on HA 2026.11+.
+Keep the existing gateway entry and automations. An update to **0.9.0** retains
+HK60 for entries without a circuit selection, with the same entity IDs and
+settings. Use **Reconfigure** only if you want to change the address or circuit.
+If HACS does not offer a compatible update, use **Update information** to
+refresh the release list before installing.
 
 Optional storage and [operating entities](OPERATING_READINGS.md) appear after
 their first valid readings. Operating-hour counters are diagnostic entities.
@@ -137,12 +153,16 @@ Source: [HA 2026.11 repository documentation selection](https://github.com/home-
 
 ## Enter holiday dates
 
-The dashboard timestamp entities are read-only. Open **Settings → Devices &
-services → Meier Tobler SmartGuard**, then use the **Configure gear beside the
-existing HK60 gateway entry**. Choose both dates, review the old/new and
-intermediate periods, and explicitly confirm. Opening the editor writes nothing.
-If the gear is missing immediately after updating files, restart HA to load the
-new flow. Keep the existing config entry.
+1. Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**.
+   Select the **Configure** gear on the existing HK60 gateway entry.
+2. Enter **Holiday start** and **Holiday end**, then select **Review dates**.
+3. Review the previous, requested and intermediate periods. Select
+   **Yes, save this exact period for this circuit**, then **Save holiday period**.
+   Home Assistant reads both saved dates back from the gateway.
+
+These button labels apply from **0.9.0**. The gateway stores the two dates
+separately, so review the intermediate period before saving. Use the displayed
+holiday sensors to check the saved dates. See the [holiday editor details](HOLIDAY_MODE_PLAN.md).
 
 ## Manual installation
 

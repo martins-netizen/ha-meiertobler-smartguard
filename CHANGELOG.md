@@ -9,12 +9,10 @@ uses stable semantic versions for release candidates and published releases.
   latest stable release before packaging. Retain the separate minimum-version
   suite and refresh the current test baseline to HA Core 2026.12.0.
 
-## [0.9.0] - Release candidate
+## [0.9.0] - 2026-12-02
 
-Source preparation dated 2026-12-02. See the
-[0.9.0 release notes](docs/RELEASE_NOTES_0.9.0.md) and
-[GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
-for publication status.
+See the [0.9.0 release notes](docs/RELEASE_NOTES_0.9.0.md) and the
+[published release](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/tag/v0.9.0).
 
 ### Added
 

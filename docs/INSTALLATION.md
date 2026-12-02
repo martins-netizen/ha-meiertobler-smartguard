@@ -8,7 +8,7 @@ dependencies with known vulnerabilities.
 
 | SmartGuard version | Compatible HA Core | Circuit setup |
 | --- | --- | --- |
-| 0.9.0 release candidate | 2026.11.0 or newer | Choose HK50, HK60 or HK70 if detected |
+| 0.9.0 | 2026.11.0 or newer | Choose HK50, HK60 or HK70 if detected |
 | 0.8.0 | 2026.11.0 or newer | HK60 setup |
 | 0.7.2 | 2026.9.0 or newer | HK60 setup |
 

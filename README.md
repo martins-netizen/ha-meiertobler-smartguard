@@ -22,7 +22,7 @@ The graphic is an illustrative feature overview, not a live installation screens
   displays of controller settings.
 - **Configured names:** keep short measurement-first names and show circuit/storage
   assignments separately; diagnostic label sensors show the configured labels.
-- **HK50 and HK70 (development):** actual flow temperature, operating status,
+- **HK50 and HK70 (from 0.9.0):** actual flow temperature, operating status,
   selected/effective mode and season for the circuit chosen during setup. These
   sensors are read-only. Mode control and the holiday editor are specific to HK60.
 - **Controller:** outdoor temperature, Smart Grid status and three fault inputs.
@@ -93,49 +93,42 @@ separate Home Assistant configuration; they are not supplied by this integration
 
 ### New installation
 
-1. On **HA 2026.11+**, open **Settings → Marketplace** and acknowledge the
-   community-code notice if prompted. Search for **Meier Tobler SmartGuard**
-   and verify **martins-netizen/ha-meiertobler-smartguard**.
-2. Install the latest stable release. Marketplace opens setup; a first install
-   of an integration not previously loaded does not normally require a restart.
-3. If setup does not open, use **Settings → Devices & services → Add integration**
-   and select **Meier Tobler SmartGuard**.
-4. Enter the gateway hostname or IP address, without a scheme, port, path or
-   credentials. Keep the gateway on a trusted local network.
+On **HA 2026.11 or later**, install **Meier Tobler SmartGuard** under
+**Settings → Marketplace**. Next, open **Connect to SmartGuard** to enter the
+gateway's hostname or IP address. If setup does not open automatically, use
+**Settings → Devices & services → Integrations → Add integration**. From **0.9.0**, select
+**Find circuits**. Confirm the only circuit found or choose one from the list.
+A circuit supplies one part of the heating or cooling system. Home Assistant
+shows the names set in SmartGuard (for example, **HK60: Floor heating** or
+**HK50: Radiators**). See the
+[first setup steps](docs/INSTALLATION.md#connect-your-gateway) and
+[what to do if no circuit is found](docs/INSTALLATION.md#choose-a-heating-or-cooling-circuit).
 
-The development version discovers enabled HK50, HK60 and HK70 circuits with a
-readable operating status. Confirm the detected circuit or choose one if several
-are offered. See [circuit discovery and reconfiguration](docs/INSTALLATION.md#choose-a-heating-or-cooling-circuit).
-
-For **HA 2026.9 and 2026.10**, use SmartGuard **0.7.2** through HACS. Restart
-HA, then add the integration under **Settings → Devices & services**. The
-project is in the default catalogue. HA 2026.11 migrates existing HACS
-repositories to Marketplace.
+For **HA 2026.9 and 2026.10**, install SmartGuard **0.7.2** through
+[HACS](docs/INSTALLATION.md#older-ha-install-with-hacs).
 
 ### Update an existing installation
 
-1. On HA 2026.11+, install the offered update under **Settings → Updates**.
-   On older HA, upgrade Core first to install a SmartGuard release with the
-   new minimum. Use the existing HACS entry for releases compatible with older HA.
-2. Restart Home Assistant (Marketplace provides a repair notice), then check
-   entity availability. Updates still require a restart.
+Install the offered release under **Settings → Updates**, then restart Home
+Assistant. Keep your existing entry. On 0.9.0, entries without a circuit setting
+continue to use HK60 with their existing entity IDs and settings. See the
+[update guide](docs/INSTALLATION.md#update) for older HA and HACS.
 
-Keep the existing integration/config entry, entity IDs, settings and automations.
-If an older HACS entry does not offer the release, use **Update information**.
-Refreshing metadata does not install files.
+<a id="holiday-period-editor"></a>
 
-See the [installation guide](docs/INSTALLATION.md) for custom-repository and
-manual installation, rollback and removal.
+### Change an existing gateway entry
 
-### Holiday period editor
+Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**.
+Find the row for your gateway (**SmartGuard 2.0** by default) and choose an
+action on that row.
 
-A guided **Configure** dialog edits the complete HK60 holiday period, with a
-concrete warning and explicit confirmation before any write. The two dates are
-read back; partial or unknown outcomes stop without automatic retry or rollback.
-The editor was introduced in 0.7.0; version 0.7.1 fixes date prefilling.
-Physical holiday operation still needs separate acceptance; lighting presence
-simulation is configured separately in Home Assistant.
-See [the holiday contract and plan](docs/HOLIDAY_MODE_PLAN.md).
+| To change | Choose |
+| --- | --- |
+| Gateway address or circuit | [Reconfigure](docs/INSTALLATION.md#change-the-gateway-address-or-circuit) in the three-dot menu |
+| HK60 holiday dates | The [Configure](docs/INSTALLATION.md#enter-holiday-dates) gear |
+
+See the [installation guide](docs/INSTALLATION.md) for other installation methods,
+rollback and removal.
 
 ## Compatibility and security
 
@@ -181,7 +174,8 @@ for available downloads and the [changelog](CHANGELOG.md) for changes.
 Preparation and publication evidence live in the
 [release checklist](docs/RELEASE_CHECKLIST.md), away from the installation steps.
 
-- Release records: [0.8.0](docs/RELEASE_NOTES_0.8.0.md),
+- Release records: [0.9.0](docs/RELEASE_NOTES_0.9.0.md),
+  [0.8.0](docs/RELEASE_NOTES_0.8.0.md),
   [0.7.2](docs/RELEASE_NOTES_0.7.2.md),
   [0.7.1](docs/RELEASE_NOTES_0.7.1.md),
   [0.7.0](docs/RELEASE_NOTES_0.7.0.md),
@@ -207,6 +201,32 @@ Heizeinsatz-Anzeigen sind keine elektrische Leistungs- oder Energiemessung.
 Ferienbeginn und -ende lassen sich über den geführten HK60-Ferieneditor mit
 ausdrücklicher Bestätigung ändern. Kalender, Dashboards, Anwesenheitssimulation
 und adaptives Vorheizen gehören zur separaten Home-Assistant-Konfiguration.
+
+Ein Heiz- oder Kühlkreis versorgt einen Teil deiner Anlage, etwa die
+Fussbodenheizung oder die Heizkörper.
+Ab **0.9.0** zeigt **Kreise suchen** nach Eingabe der Gateway-Adresse die
+verfügbaren Kreise an. Bei einem Treffer **Diesen Kreis übernehmen** wählen.
+Bei mehreren Treffern einen Kreis aus der Liste auswählen (z. B.
+**HK60: Fussbodenheizung** oder **HK50: Heizkörper**) und
+**Gewählten Kreis übernehmen** wählen. Die Namen in der Liste stammen aus SmartGuard.
+Ohne Treffer in SmartGuard prüfen, ob der gewünschte Kreis aktiviert ist,
+und erneut suchen. Bestehende Einträge ohne Auswahl verwenden weiterhin HK60.
+
+- **Neuinstallation:** Unter **Einstellungen → Marktplatz** «Meier Tobler
+  SmartGuard» installieren. Falls die Einrichtung danach nicht erscheint, unter
+  **Einstellungen → Geräte & Dienste → Integrationen → Integration hinzufügen**
+  «Meier Tobler SmartGuard» wählen.
+
+Für Änderungen an einem bestehenden Eintrag öffne **Einstellungen → Geräte &
+Dienste → Integrationen → Meier Tobler SmartGuard**. Suche auf dieser Seite die
+Zeile **SmartGuard 2.0** (oder die Zeile mit dem Namen, den du dem Eintrag gegeben hast).
+
+- **Adresse oder Kreis ändern.** In dieser Zeile rechts das Dreipunkt-Menü **⋮** öffnen und
+  **Neu konfigurieren** wählen. Für einen Kreiswechsel die Adresse stehen
+  lassen. Für eine reine Adressänderung denselben Kreis wieder auswählen.
+- **HK60-Ferien ändern.** In dieser Zeile das Zahnrad **Konfigurieren** wählen.
+  Beginn und Ende eingeben und **Feriendaten prüfen** wählen. Die Angaben
+  bestätigen und **Ferienzeitraum speichern** wählen.
 
 Ab **0.8.0** liefert die lesende Aktion
 `meiertobler_smartguard.get_write_capabilities` die vorhandene HK60-Moduswahl,

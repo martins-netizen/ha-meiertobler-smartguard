@@ -16,7 +16,8 @@
     "step": {
       "user": {
         "title": "Mit SmartGuard verbinden",
-        "description": "Die verifizierte lokale REST-API verwendet unverschlüsseltes HTTP ohne Authentifizierung. Nur in einem segmentierten lokalen Netzwerk verwenden und den Zugriff auf Home Assistant beschränken.",
+        "submit": "Kreise suchen",
+        "description": "Gib die lokale Adresse deines SmartGuard 2.0 ein. Home Assistant sucht unter dieser Adresse nach Heiz- und Kühlkreisen. Verwende ein abgeschottetes lokales Netzwerk. Die Verbindung nutzt unverschlüsseltes HTTP ohne Anmeldung.",
         "data": {
           "host": "Hostname oder IP-Adresse"
         },
@@ -25,8 +26,9 @@
         }
       },
       "reconfigure": {
-        "title": "SmartGuard neu konfigurieren",
-        "description": "Falls nötig, die lokale Gateway-Adresse ändern. Danach den Heiz-/Kühlkreis auswählen. Unter der Adresse muss dasselbe SmartGuard-Gerät antworten.",
+        "title": "SmartGuard-Adresse oder Heizkreis ändern",
+        "submit": "Kreise suchen",
+        "description": "Wenn du nur den Kreis ändern möchtest, lass die Adresse stehen. Für eine Adressänderung gib die neue Adresse desselben SmartGuard-Geräts ein. Wähle «Kreise suchen» und bestätige oder wähle danach den Kreis.",
         "data": {
           "host": "Hostname oder IP-Adresse"
         },
@@ -35,12 +37,14 @@
         }
       },
       "confirm_heating_circuit": {
-        "title": "Heiz-/Kühlkreis bestätigen",
-        "description": "SmartGuard hat einen lesbaren Heiz-/Kühlkreis gefunden: **{circuit}**. Bestätigen Sie diesen Kreis für Home Assistant."
+        "title": "Erkannten Heiz- oder Kühlkreis verwenden?",
+        "submit": "Diesen Kreis übernehmen",
+        "description": "**{circuit}** wurde erkannt. Bestätige, um diesen Kreis in Home Assistant zu verwenden."
       },
       "heating_circuit": {
-        "title": "Heiz-/Kühlkreis auswählen",
-        "description": "Wählen Sie den Kreis, dessen Messwerte Home Assistant anzeigen soll.",
+        "title": "Heiz- oder Kühlkreis auswählen",
+        "submit": "Gewählten Kreis übernehmen",
+        "description": "Wähle, welchen Teil deiner Heiz- oder Kühlanlage du in Home Assistant verwenden möchtest (z. B. «HK60: Fussbodenheizung» oder «HK50: Heizkörper»). Die Namen stammen aus SmartGuard. Ohne Namen siehst du nur die Kennung.",
         "data": {
           "heating_circuit": "Heiz-/Kühlkreis"
         }
@@ -52,12 +56,12 @@
       "invalid_response": "SmartGuard hat eine unerwartete Antwort geliefert.",
       "unsupported_device": "Das Gerät ist kein unterstütztes SmartGuard-2.0-Gateway.",
       "unknown": "Unerwarteter Fehler. Home-Assistant-Protokoll prüfen.",
-      "no_heating_circuit": "SmartGuard meldet keinen aktivierten Heiz-/Kühlkreis mit lesbarem Betriebsstatus. Prüfen Sie die Kreiseinstellungen in SmartGuard und versuchen Sie es erneut.",
-      "heating_circuit_unavailable": "Der gewählte Kreis ist nicht mehr lesbar. Prüfen Sie den Kreis in SmartGuard und versuchen Sie es erneut."
+      "no_heating_circuit": "Es wurde kein aktivierter Kreis mit lesbarem Betriebsstatus gefunden. Prüfe in SmartGuard, ob HK50, HK60 oder HK70 aktiviert ist. Wähle danach erneut «Kreise suchen».",
+      "heating_circuit_unavailable": "Home Assistant kann den gewählten Kreis gerade nicht auslesen. Prüfe in SmartGuard, ob der Kreis aktiviert ist, und versuch es erneut."
     },
     "abort": {
-      "already_configured": "Dieses SmartGuard-Gerät ist bereits konfiguriert.",
-      "wrong_device": "Die neue Adresse gehört zu einem anderen SmartGuard-Gerät.",
+      "already_configured": "Für dieses SmartGuard-Gerät gibt es bereits einen Eintrag. Öffne **Einstellungen → Geräte & Dienste → Integrationen → Meier Tobler SmartGuard**. Wähle in der Zeile **SmartGuard 2.0** (oder in der Zeile mit deinem eigenen Eintragsnamen) rechts **⋮ → Neu konfigurieren**.",
+      "wrong_device": "Ein anderes SmartGuard-Gerät hat geantwortet. Gib die Adresse des Geräts ein, das zu diesem Eintrag gehört.",
       "reconfigure_successful": "SmartGuard wurde erfolgreich neu konfiguriert.",
       "gateway_changed": "Unter dieser Adresse antwortet jetzt ein anderes SmartGuard-Gerät. Starten Sie die Einrichtung erneut."
     }
@@ -365,15 +369,17 @@
   "options": {
     "step": {
       "init": {
-        "title": "Ferienzeitraum für HK60 planen",
-        "description": "Beginn und Ende in der Home-Assistant-Zeitzone {timezone} auswählen. Erst die nächste ausdrückliche Bestätigung ändert den Heizungszeitraum. Die bestehende Abwesenheitssimulation für Licht wird durch diesen Dialog nicht gesteuert.",
+        "title": "HK60-Feriendaten einstellen",
+        "submit": "Feriendaten prüfen",
+        "description": "Gib Beginn und Ende in der Home-Assistant-Zeitzone ({timezone}) ein. Prüfe und bestätige im nächsten Schritt beide Daten, um den Ferienzeitraum zu speichern.",
         "data": {
           "start": "Ferienbeginn",
           "end": "Ferienende"
         }
       },
       "confirm": {
-        "title": "Sind Sie ganz sicher, dass Sie den Ferienzeitraum ändern möchten?",
+        "title": "HK60-Ferienzeitraum prüfen",
+        "submit": "Ferienzeitraum speichern",
         "description": "Heizkreis: **{circuit}**. Betriebsmoduswahl: **{mode}**.\n\nBisheriger Beginn / Ende: **{previous}**\n\nNeuer Beginn / Ende: **{requested}**\n\nDas Gateway speichert die Daten einzeln. Geplante Schreibzugriffe: **{writes}**. Nach dem ersten Speichern gilt Beginn / Ende **{intermediate}**. Dieser Zwischenzeitraum kann die Heizung sofort beeinflussen, bevor beide neuen Daten gespeichert sind.\n\nDie Wirkung der Ferienabsenkung auf Raum- oder Vorlauf-SOLL ist noch nicht verifiziert. Nach dem Speichern werden beide Daten zurückgelesen. Ein Fehler oder Unterbruch kann eine Teiländerung hinterlassen; es gibt keine automatische Wiederholung oder blinde Rücksetzung. Die Lichtsimulation wird nicht geändert.",
         "data": {
           "confirm": "Ja, genau diesen Zeitraum für diesen Heizkreis speichern"

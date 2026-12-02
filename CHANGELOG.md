@@ -5,6 +5,13 @@ uses stable semantic versions for release candidates and published releases.
 
 ## [Unreleased]
 
+## [0.9.0] - Release candidate
+
+Source preparation dated 2026-12-02. See the
+[0.9.0 release notes](docs/RELEASE_NOTES_0.9.0.md) and
+[GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
+for publication status.
+
 ### Added
 
 - Discover enabled HK50, HK60 and HK70 circuits with a valid operating status
@@ -19,6 +26,11 @@ uses stable semantic versions for release candidates and published releases.
 - Keep the guided blueprint's step numbers visible when Home Assistant renders
   section titles as Markdown. Clarify that its two dedicated helpers must be
   created separately; saved inputs and automation behavior are unchanged.
+
+### Changed
+
+- Correct the documented Home Assistant navigation for actions and update the
+  pinned CI tools, including Ruff and CodeQL Action.
 
 ## [0.8.0] - 2026-11-15
 

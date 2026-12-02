@@ -83,14 +83,16 @@ Labels are read from the controller root, HK50 (`1/1`), HK60 (`1/2`), HK70
 (`1/3`), heating buffer (`2/1`) and hot-water storage (`3/1`). A module must
 report boolean `enabled: true` before its label is used.
 
+From **0.9.0**, HK50 and HK70 also support basic read-only circuit readings.
+See [circuit selection](INSTALLATION.md#choose-a-heating-or-cooling-circuit).
+
 In published **0.6.0**, a configured label **Floor heating** replaces the technical
 HK60 prefix in display names, producing **Floor heating flow target temperature**.
 Storage entities use their corresponding configured labels. Technical module
 IDs remain in the `module_id` attribute, with the configured text in
 `module_name`. The labels are also separate diagnostic sensors, making the
-HK50/HK60/HK70 assignments visible even though numeric readings and mode control
-currently cover HK60 only. HK50/HK70 discovery reads their config only; it
-does not query their datapoints or create additional mode controls.
+HK50/HK60/HK70 assignments visible. In 0.6.0, numeric circuit readings and
+mode control were available for HK60.
 
 Existing unique IDs, registered entity IDs, device assignment, custom names
 and precision overrides are preserved. A later label change updates the
@@ -114,8 +116,8 @@ The controller's reported outdoor reading becomes **Outdoor temperature sensor**
 The configured assignment remains separate in `module_display_name`, for
 example **HK60: Example floor circuit**. A matching leading `HK 60` or `HK60:`
 in the label is not repeated in that display attribute. The raw `module_name`
-attribute and diagnostic label-sensor value are unchanged. HK50/HK70 retain
-label-only discovery and also expose their formatted assignment.
+attribute and diagnostic label-sensor value are unchanged. With 0.7.0,
+HK50 and HK70 also gained the formatted assignment for their label sensors.
 
 Storage labels keep their current naming behavior. Existing gateway device
 assignment, entity/unique IDs, user names and display settings are preserved;

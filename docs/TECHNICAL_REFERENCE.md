@@ -9,11 +9,15 @@
 | Source inlet temperature | `101001` |
 | Condenser inlet temperature | `101008` |
 | Condenser outlet temperature | `101009` |
-| HK60 flow temperature | `1001` |
-| HK60 operating status | `5003` |
-| HK60 selected operating mode | `5004` |
-| HK60 effective operating mode | `5005` |
-| HK60 season status | `5009` |
+| Circuit flow temperature | `1001` |
+| Circuit operating status | `5003` |
+| Circuit selected operating mode | `5004` |
+| Circuit effective operating mode | `5005` |
+| Circuit season status | `5009` |
+
+From **0.9.0**, the five circuit readings come from the selected HK50 (`1/1`),
+HK60 (`1/2`) or HK70 (`1/3`) slot. Existing entries default to HK60.
+See [circuit selection](INSTALLATION.md#choose-a-heating-or-cooling-circuit).
 
 See [additional measurements](ADDITIONAL_MEASUREMENTS.md) for optional modules,
 paths, types, units and availability behavior.
@@ -28,8 +32,9 @@ Configured circuit/storage labels provide readable display names and diagnostic
 metadata while existing entity IDs and personal names remain intact.
 
 The **0.7.0 release** adds four read-only heating-curve diagnostics and two
-holiday timestamps, with shorter HK60 measurement names. All optional readings
-available: **45 entities and 44 GETs** per complete refresh. See
+holiday timestamps, with shorter HK60 measurement names. With HK60 selected
+and all optional readings available, a complete refresh covers **45 entities
+and 44 GETs**. See
 [release notes](RELEASE_NOTES_0.7.0.md) for publication status and scope.
 
 The [0.7.1 release](RELEASE_NOTES_0.7.1.md) fixes holiday date prefilling without
@@ -116,7 +121,7 @@ fixture environment, from the repository root:
 python3 -m pip check
 python3 scripts/validate.py
 python3 scripts/release.py check
-python3 scripts/release.py verify-tag --tag v0.8.0
+python3 scripts/release.py verify-tag --tag v0.9.0
 python3 scripts/release.py build --output-directory dist
 python3 -m ruff check .
 python3 -m mypy \

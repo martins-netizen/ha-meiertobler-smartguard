@@ -1,12 +1,8 @@
 # Release notes: 0.8.0
 
-Status: release candidate
+Status: published release
 
-This file records source preparation; the candidate is **not yet published**.
-The annotated `v0.8.0` tag, tagged Release Gate and publication assets are
-separate steps after review of the exact merged source. Check
-[GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
-for current availability; this record does not change an installed version.
+SmartGuard 0.8.0 was [published on 2026-11-15 at 18:28:49 UTC](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/tag/v0.8.0).
 
 ## Changes since 0.7.2
 
@@ -62,7 +58,7 @@ The [security policy](../SECURITY.md) and existing network restriction apply.
   recommendation. Complete suites use matching HA 2026.11.0 and 2026.11.1 fixtures in separate environments.
 - Up to **45 entities** and **44 coordinated GETs** per 60-second refresh;
   the local catalogue adds neither an entity nor an additional gateway poll.
-- Once published, update the existing Marketplace entry and restart HA. Keep
+- To update to 0.8.0, use the existing Marketplace entry and restart HA. Keep
   the existing config entry, IDs, names, saved activation and automations.
   No config-entry migration or entity recreation is required from 0.7.2.
 - Existing automations do not need the catalogue. Add its response action
@@ -72,36 +68,36 @@ The [security policy](../SECURITY.md) and existing network restriction apply.
 
 Private calendars, dashboards, presence simulation and adaptive preheating
 remain separate HA configuration. Physical holiday operation and automatic
-gateway discovery are not established by this release preparation.
+gateway discovery remain open field checks.
 
-## Source validation and publication gates
+## Source validation and publication
 
-Preparation starts from reviewed main
+Preparation started from reviewed main
 `39a0af1a7b2960f383067f73e324246117b86867`, including merged PRs #56–#60.
-Relative to that source, only the manifest version changes inside the
-integration; the capability implementation from PR #56 is retained. Root
-release metadata and version assertions advance together. The CI change adds
+Relative to that source, the integration change is the manifest version.
+The release includes the capability implementation from PR #56. Root
+release metadata and version assertions advanced together. The CI change added
 an explicitly exclusive current-fixture group to the native universal lock,
-strengthens coverage to 100% for all modules, requires CodeQL and complete
-advisory results through Quality, and repeats the audit daily. Preserve all
-previous package versions and archives while adding the reviewed current HA
-fixture. The blueprint, HA minimum and runtime write permissions are unchanged.
+strengthened coverage to 100% for all modules, and made CodeQL and complete
+advisory results required through Quality. The advisory audit also runs daily.
 
-Require repository/release validation, dependency consistency, Ruff, strict
-MyPy and both full suites with complete statement/branch coverage. Require
-successful Tests (HA 2026.11.0), Tests (HA 2026.11.1), Test dependency advisories,
-Analyze Python, Quality, Hassfest, HACS and SonarQube analysis on the exact PR
-head, then independently verify actual merge checks. Known upstream warnings
-remain visible. Only CodeQL receives security-result upload permission;
-repository contents remain read-only. The existing protected Quality check
-requires both test environments, CodeQL and the advisory job; a failure,
-skip, cancellation or unknown advisory result blocks it. No ruleset weakening
-or repository-write permission is introduced. See the
-[engineering/security baseline](CI_SECURITY_BASELINE.md) for the comparison and
-remaining limits; this is not official Gold certification.
+Repository and release validation, dependency consistency, Ruff and strict
+MyPy passed. Both suites passed on HA 2026.11.0 and 2026.11.1 with full statement
+and branch coverage. [PR #61](https://github.com/martins-netizen/ha-meiertobler-smartguard/pull/61)
+passed all nine hosted checks on the reviewed head. The
+[merged-source validation](https://github.com/martins-netizen/ha-meiertobler-smartguard/actions/runs/43742930107)
+also passed. Only CodeQL receives security-result upload permission. The
+protected Quality check requires both test environments, CodeQL and the
+advisory job. A failure, skip, cancellation or unknown advisory result blocks
+it. See the
+[engineering/security baseline](CI_SECURITY_BASELINE.md) for the dated results.
 
-Before publication, the annotated tag's read-only Release Gate must build the
-deterministic ZIP and checksum. Compare every integration member byte for byte
-with the selected source and download/verify both publication assets. Keep the
-tagged result and any later HA installation/field acceptance distinct from
-local source checks. No tag, release or HA operation is performed by this record.
+The annotated `v0.8.0` tag points to
+[`02bf2a6`](https://github.com/martins-netizen/ha-meiertobler-smartguard/commit/02bf2a6b1dceca01d4d4c99ae1080cadb9b93a77).
+The [tagged Release Gate](https://github.com/martins-netizen/ha-meiertobler-smartguard/actions/runs/43745963444)
+passed and built the deterministic ZIP and its checksum. Both published files
+were downloaded and verified after publication. All 23 integration files in
+the 51,103-byte ZIP matched the tagged source byte for byte.
+
+The SHA-256 `f7678cf2135c7fb4a25297c0125b65b4789bb27958896c472e12e22f30d69eb3`
+identifies `meiertobler_smartguard-0.8.0.zip`.

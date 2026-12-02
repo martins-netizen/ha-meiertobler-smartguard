@@ -98,12 +98,15 @@ export are in `docs/images`; absolute public image URLs work in the HACS view.
 Use Python 3.14.10 or a later 3.14 patch and the pinned, hash-checked CI dependencies
 described in [CONTRIBUTING.md](../CONTRIBUTING.md#ci-dependency-updates).
 
-The minimum HA is **2026.11.0** (`ci` group); the current target is **2026.11.1**
-(`ci-current`). Validate and Release Gate export each separately from the one
-universal `ci/uv.lock`, with its matching `pytest-homeassistant` package.
-The two fixture groups are explicitly mutually exclusive. Native lockfile
-updates respect both reviewed pins. See the contribution guide for the update policy and hash-checked
-installation; the root `uv.lock` remains integration release metadata.
+The `ci` group tests the advertised minimum, **HA 2026.11.0**. The `ci-current`
+group pins the latest stable Core and its matching `pytest-homeassistant`
+fixture. Validate and Release Gate each export two separate, mutually exclusive
+environments with hashes from `ci/uv.lock`. Before building the ZIP, Release
+Gate compares `ci-current` with the latest published stable Core release.
+The build stops if the versions differ or the release cannot be verified.
+Routine dependency updates respect the reviewed pins. See the
+[contribution guide](../CONTRIBUTING.md#ci-dependency-updates) for the update
+procedure and hash-checked installation.
 
 The CI manifest and universal lock live together outside `.github/`; workflows
 and their dependency-cache inputs point to that same `ci/` project. The
@@ -128,6 +131,7 @@ python3 -m mypy \
   custom_components/meiertobler_smartguard \
   scripts/release.py \
   scripts/check_ci_security.py \
+  scripts/check_release_ha.py \
   scripts/check_quality_coverage.py \
   tests/test_release.py
 UV_OFFLINE=true python3 -m pytest -q \

@@ -26,11 +26,13 @@ merged automatically.
 
 The CI and Release Gate environment uses the official
 [`pytest-homeassistant`](https://github.com/home-assistant/core/tree/2026.11.0/packages/pytest-homeassistant)
-package, pinned to **2026.11.0** for the advertised minimum and **2026.11.1**
-for the current target. The protected **Quality** check requires both complete
-integration/blueprint suites, CodeQL and the complete dependency advisory audit.
-Keep minimum HA and fixture versions aligned with `hacs.json`; change each
-explicit fixture pin only in a coordinated baseline review.
+package. Keep the minimum fixture at the version advertised in `hacs.json`.
+Pin `ci-current` to the latest stable [Home Assistant Core release](https://github.com/home-assistant/core/releases/latest)
+and use its matching `pytest-homeassistant` version. Update the pin in
+`ci/pyproject.toml`, refresh `ci/uv.lock` with `uv lock --directory ci`, and
+update both workflow matrices in the same reviewed pull request. Run the full
+Validate workflow on the release candidate. The protected **Quality** check
+requires both complete suites, CodeQL and the full dependency advisory audit.
 
 The canonical validation project is [`ci/pyproject.toml`](ci/pyproject.toml)
 and its universal [`ci/uv.lock`](ci/uv.lock). The `ci` group contains the minimum
@@ -108,7 +110,7 @@ multidict to 6.9.1 or newer. Use the pinned, hash-checked pip install commands f
 Run `python -m pip check` and the installed security-baseline check before
 tests. Compatibility jobs enforce `UV_OFFLINE=true` throughout; sockets are
 allowed only to the local test server. The separate advisory job queries fixed
-PyPI HTTPS metadata for all 149 registry package/version pairs, including both
+PyPI HTTPS metadata for every registry package/version pair, including both
 fixtures and all platforms. Any active advisory or unknown result fails Quality.
 See [the full baseline](docs/CI_SECURITY_BASELINE.md) for scope and review steps.
 
@@ -128,10 +130,12 @@ Release metadata must use the same stable version in `manifest.json` and
 `pyproject.toml`. A release candidate is created only from an annotated
 `vMAJOR.MINOR.PATCH` tag whose commit is part of `main`.
 
-Pushing such a tag runs the read-only Release Gate. It repeats all repository,
-typing, and test checks and uploads a deterministic integration ZIP plus its
-SHA-256 checksum as a temporary workflow artifact. It does not create or
-publish a GitHub release. Publication remains a separate manual review step.
+Before tagging, run `python3 scripts/check_release_ha.py` on the selected
+commit and follow the [release checklist](docs/RELEASE_CHECKLIST.md). Pushing
+the tag runs the read-only Release Gate. After both test suites and the audit
+succeed, the Gate checks the official Core release again. A stale pin or an
+unavailable or invalid response stops packaging. A successful run uploads a
+deterministic ZIP and SHA-256 checksum. Publication requires separate review.
 
 Release artifacts may only be written inside the repository's `dist` directory.
 Relative `--output-directory` paths are interpreted from the repository root,

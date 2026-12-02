@@ -136,10 +136,11 @@ rollback and removal.
   supported Core releases shipped dependency versions with known vulnerabilities.
   SmartGuard 0.7.2 supports HA 2026.9 and 2026.10. Update Core before installing
   a SmartGuard release that requires 2026.11.0.
-- The protected Quality check requires complete suites on **HA 2026.11.0 and
-  2026.11.1**, full statement/branch coverage of every integration module,
-  CodeQL and a fail-closed audit of every locked package version. The same
-  dependency audit runs daily. See the [security and quality baseline](docs/CI_SECURITY_BASELINE.md).
+- The protected Quality check runs the full suite on **HA 2026.11.0** and the
+  pinned current Core version. It also requires full statement and branch
+  coverage, CodeQL and a clean audit of all locked packages. The Release Gate
+  requires the current pin to match the latest stable Core release before it
+  builds a package. See the [release checklist](docs/RELEASE_CHECKLIST.md).
 - **SmartGuard 2.0, device type `1001`.** Circuit entities require the selected
   circuit to be enabled on the gateway.
 - Storage and additional operating readings are optional. Unsupported or

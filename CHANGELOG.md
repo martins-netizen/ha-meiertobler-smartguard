@@ -5,6 +5,10 @@ uses stable semantic versions for release candidates and published releases.
 
 ## [Unreleased]
 
+- Require the Release Gate to check the pinned current HA Core against the
+  latest stable release before packaging. Retain the separate minimum-version
+  suite and refresh the current test baseline to HA Core 2026.12.0.
+
 ## [0.9.0] - Release candidate
 
 Source preparation dated 2026-12-02. See the
@@ -34,10 +38,7 @@ for publication status.
 
 ## [0.8.0] - 2026-11-15
 
-Source-preparation record; publication is a separate gated step. See the
-[0.8.0 preparation notes](docs/RELEASE_NOTES_0.8.0.md) and
-[GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
-for current availability.
+Published on 2026-11-15. See the [0.8.0 release notes](docs/RELEASE_NOTES_0.8.0.md).
 
 ### Added
 
@@ -75,10 +76,7 @@ for current availability.
 
 ## [0.7.2] - 2026-11-08
 
-Source-preparation record; publication is a separate gated step. See the
-[0.7.2 preparation notes](docs/RELEASE_NOTES_0.7.2.md) and
-[GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
-for current availability.
+Published on 2026-11-08. See the [0.7.2 release notes](docs/RELEASE_NOTES_0.7.2.md).
 
 ### Changed
 

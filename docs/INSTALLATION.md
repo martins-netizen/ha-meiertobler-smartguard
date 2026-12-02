@@ -8,15 +8,16 @@ dependencies with known vulnerabilities.
 
 | SmartGuard version | Compatible HA Core | Circuit setup |
 | --- | --- | --- |
-| 0.9.0 | 2026.11.0 or newer | Choose HK50, HK60 or HK70 if detected |
+| 0.9.0 release candidate | 2026.11.0 or newer | Choose HK50, HK60 or HK70 if detected |
 | 0.8.0 | 2026.11.0 or newer | HK60 setup |
 | 0.7.2 | 2026.9.0 or newer | HK60 setup |
 
 [0.7.2](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/tag/v0.7.2)
 remains the compatible historical release for HA 2026.9/2026.10. Compatibility
 with those versions is not a recommendation to postpone Core security updates.
-See the [release notes for 0.9.0](RELEASE_NOTES_0.9.0.md) and
-[0.8.0](RELEASE_NOTES_0.8.0.md).
+Check [GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
+for the version available to install. See the release notes for
+[0.9.0](RELEASE_NOTES_0.9.0.md) and [0.8.0](RELEASE_NOTES_0.8.0.md).
 
 <a id="install-with-hacs"></a>
 

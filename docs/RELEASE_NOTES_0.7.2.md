@@ -1,11 +1,8 @@
 # Release notes: 0.7.2
 
-Status: release candidate
+Status: published release
 
-This file records source preparation. At this checkpoint the candidate is
-**not yet published**. The annotated `v0.7.2` tag, tagged Release Gate and
-publication assets are later, separately authorized steps. For current
-availability use [GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest).
+SmartGuard 0.7.2 was [published on 2026-11-08 at 21:56:02 UTC](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/tag/v0.7.2).
 
 ## Changes since 0.7.1
 
@@ -24,7 +21,7 @@ availability use [GitHub Releases](https://github.com/martins-netizen/ha-meierto
 
 - Minimum HA remains **2026.9.0**; CI covers **2026.11.0** and **2026.9.0**.
 - Up to 45 supported entities and 44 coordinated GETs per 60-second refresh.
-- After publication, update the existing Marketplace/HACS entry and restart
+- To update to 0.7.2, use the existing Marketplace/HACS entry and restart
   Home Assistant. Keep the existing config entry and registered entity IDs.
 - Publication alone does not update the files or README of an installation
   that still reports 0.7.1. Check the installed version and the Marketplace
@@ -37,16 +34,24 @@ Physical holiday effect remains separate from successful stored-date readback.
 Private calendars, dashboards and presence simulation remain outside this
 integration. Existing field acceptance is retained for its unchanged scope.
 
-## Required validation and publication gates
+## Source validation and publication
 
-The source preparation starts from reviewed main
+Preparation started from reviewed main
 `6579b0c6a08f5b5739569e67f2cbd90e67812e95`. Only the manifest version changes
-inside the integration relative to that main; all other integration files must
-remain byte-identical. Release metadata and version assertions advance together.
+inside the integration relative to that commit. Release metadata and version
+assertions advanced together.
 
-Before publication, require both full HA suites, repository and release checks,
-Ruff, strict MyPy, Hassfest, HACS and SonarQube analysis on the exact PR head,
-then verify the actual merge checks. The tagged Release Gate must build a
-deterministic ZIP and SHA-256 file; compare all 21 integration files against
-the selected source and verify both uploaded assets before reporting release
-success. No tag, GitHub release, HA update or restart is created by this record.
+[PR #55](https://github.com/martins-netizen/ha-meiertobler-smartguard/pull/55)
+passed both HA suites and the repository, release, lint, typing and hosted
+integration checks. The [merged-source validation](https://github.com/martins-netizen/ha-meiertobler-smartguard/actions/runs/42495741160)
+also passed.
+
+The annotated `v0.7.2` tag points to
+[`314ab60`](https://github.com/martins-netizen/ha-meiertobler-smartguard/commit/314ab60e474cbaba99f82442f858ae205619d778).
+The [tagged Release Gate](https://github.com/martins-netizen/ha-meiertobler-smartguard/actions/runs/42527517556)
+passed and built the deterministic ZIP and its checksum. Both published files
+were downloaded and verified after publication. All 21 integration files in
+the 48,843-byte ZIP matched the tagged source byte for byte.
+
+The SHA-256 `bd326d61c28aa448e8af2ab3184d03b675871d8af075e78da1b68894289d3e70`
+identifies `meiertobler_smartguard-0.7.2.zip`.

@@ -13,6 +13,8 @@ from threading import Thread
 import pytest
 import yaml
 
+from scripts.check_release_ha import locked_current_ha
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "check_ci_security.py"
 SPEC = util.spec_from_file_location("check_ci_security", SCRIPT)
 assert SPEC is not None and SPEC.loader is not None
@@ -123,7 +125,7 @@ def test_advertised_minimum_matches_ci_and_fixture_pins():
     workflow = yaml.safe_load((root / ".github/workflows/validate.yml").read_text())
     matrix = workflow["jobs"]["compatibility"]["strategy"]["matrix"]["include"]
     fixtures = {case["group"]: case["ha"] for case in matrix}
-    assert fixtures == {"ci": minimum, "ci-current": "2026.11.1"}
+    assert fixtures == {"ci": minimum, "ci-current": locked_current_ha()}
     project = tomllib.loads((root / "ci/pyproject.toml").read_text())
     for group, ha in fixtures.items():
         assert f"pytest-homeassistant=={ha}" in project["dependency-groups"][group]

@@ -295,6 +295,10 @@ require another physical mode change.
 - [ ] Add the version to `CHANGELOG.md` and prepare version-specific release
       notes without claiming that the candidate has already been published.
 - [ ] Update version-specific documentation and compatibility statements.
+- [ ] Check the [latest stable Home Assistant Core release](https://github.com/home-assistant/core/releases/latest).
+      Update the `ci-current` fixture pin, `ci/uv.lock` and both workflow
+      matrices together if a newer stable version is available. Keep running
+      the advertised minimum in `ci`.
 - [ ] Confirm that no credentials, internal addresses, serial numbers, device
       identifiers, or unreviewed diagnostics are present.
 - [ ] Run `python3 scripts/validate.py`.
@@ -313,6 +317,9 @@ require another physical mode change.
 - [ ] Confirm that the final Validate workflow for that exact `main` commit is
       successful.
 - [ ] Confirm that the working tree is clean.
+- [ ] Run `python3 scripts/check_release_ha.py` from the selected commit just
+      before tagging. If the current fixture is stale, update and review the
+      test baseline and select a commit with successful Validate checks.
 
 Do not tag a feature branch, an unreviewed commit, or a commit that is not part
 of `main`.
@@ -334,8 +341,11 @@ of `main`.
 Retain existing evidence for unchanged mode-write/readback and removal behavior.
 Adding read-only values does not require a new physical mode-switch cycle.
 
-The tag workflow has read-only repository permissions. It validates and builds
-artifacts but does not create a GitHub release.
+The tag workflow has read-only repository permissions. It builds artifacts
+only after both suites, the audit and the latest-stable Core check succeed.
+If the upstream version cannot be verified, resolve the problem and rerun the
+Gate. If the pin is stale, prepare and validate an updated release candidate.
+Publication remains a separate step.
 
 ## 4. Publication decision
 

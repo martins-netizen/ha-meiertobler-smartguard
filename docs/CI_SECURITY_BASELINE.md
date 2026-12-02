@@ -63,7 +63,7 @@ registry package/version pair without evaluating platform or group markers.
 It validates the expected virtual project, PyPI registry, exact versions and
 archive hash structure; unsupported sources and incomplete locks fail before
 a query. Identical name/version pairs are queried once, retaining their lock
-association. The current lock contains 150 records: one virtual project and
+association. The 0.8.0 lock contained 150 records, comprising one virtual project and
 149 registry pairs, including both HA/fixture versions.
 
 Only fixed-origin PyPI HTTPS release metadata is requested. TLS validation,

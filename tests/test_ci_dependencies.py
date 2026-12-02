@@ -17,6 +17,8 @@ from homeassistant.util.yaml import load_yaml_dict
 from packaging.markers import default_environment
 from packaging.requirements import Requirement
 
+from scripts.check_release_ha import locked_current_ha
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -185,7 +187,7 @@ def test_home_assistant_lock_matches_minimum_and_fixture(
         requirement.name: str(requirement.specifier)
         for requirement in ci_requirements
     }
-    expected = minimum if ci_group == "ci" else "2026.11.1"
+    expected = minimum if ci_group == "ci" else locked_current_ha()
     assert pins["homeassistant"] == pins["pytest-homeassistant"] == f"=={expected}"
     blueprint_path = (
         ROOT
@@ -253,8 +255,11 @@ def test_protected_quality_check_requires_compatibility() -> None:
 def test_release_cannot_build_without_both_hAs_and_clean_advisories() -> None:
     data=yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     jobs=data["jobs"]
+    minimum = json.loads((ROOT / "hacs.json").read_text())["homeassistant"]
     assert jobs["compatibility"]["strategy"]["matrix"]["include"] == [
-        {"ha":"2026.11.0","group":"ci"}, {"ha":"2026.11.1","group":"ci-current"}]
+        {"ha": minimum, "group": "ci"},
+        {"ha": locked_current_ha(), "group": "ci-current"},
+    ]
     gate=jobs["release-gate"]
     assert set(gate["needs"]) == {"compatibility", "advisories"}
     assert gate["if"] == "${{ always() }}"
@@ -269,7 +274,10 @@ def test_release_cannot_build_without_both_hAs_and_clean_advisories() -> None:
     guard=next(x for x in steps if "main ancestry" in x["name"])
     assert 'git merge-base --is-ancestor "$RELEASE_SHA" origin/main' in guard["run"]
     assert 'git cat-file -t' in guard["run"] and 'verify-tag' in guard["run"]
-    assert steps.index(guard) < next(i for i,s in enumerate(steps) if "Build deterministic" in s["name"])
+    freshness = next(step for step in steps if step.get("run") == "python scripts/check_release_ha.py")
+    build = next(step for step in steps if "Build deterministic" in step["name"])
+    assert not freshness.get("if") and not freshness.get("continue-on-error")
+    assert steps.index(guard) < steps.index(freshness) < steps.index(build)
     assert data["permissions"]=={"contents":"read"}
 
 

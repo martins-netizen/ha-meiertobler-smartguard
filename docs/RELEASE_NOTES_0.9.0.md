@@ -2,8 +2,8 @@
 
 Status: release candidate
 
-Prepared on 2026-12-02 and not yet published. After review and merge, the
-annotated `v0.9.0` tag identifies the source for the Release Gate. Check
+Prepared on 2026-12-02 and not yet published. The annotated `v0.9.0` tag
+points to the reviewed source and has passed the Release Gate. Check
 [GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
 for current availability.
 
@@ -38,15 +38,15 @@ circuit-specific dashboard and automation references if you switch. See the
 
 ## Validation and publication
 
-The feature baseline is [main `23629eeb`](https://github.com/martins-netizen/ha-meiertobler-smartguard/commit/23629eeb6cd5dd33903d2dbde7d51c44d3606591),
-which includes the [circuit discovery change](https://github.com/martins-netizen/ha-meiertobler-smartguard/pull/69).
-Its [hosted CI run](https://github.com/martins-netizen/ha-meiertobler-smartguard/actions/runs/46930133826)
-passed both Home Assistant suites, CodeQL, the dependency audit, Quality,
-Hassfest and HACS. SonarCloud also passed for that commit. These checks cover
-the feature baseline. The release candidate still requires its own review,
-hosted checks and tagged Release Gate. Live HK50 and HK70 hardware validation
-remains open.
+The [tagged Release Gate](https://github.com/martins-netizen/ha-meiertobler-smartguard/actions/runs/46949455347)
+passed on `07c0303` with HA Core 2026.11.0 and 2026.11.1. All 23 files in the
+ZIP and its SHA-256 checksum were verified against the tagged source.
+The ZIP SHA-256 is `b4b0058992dfdd6aa49783ede48863006ccef5e4d994d39456eb981a3e5e6e11`.
+A [separate Validate run](https://github.com/martins-netizen/ha-meiertobler-smartguard/actions/runs/46947395705)
+passed on HA Core 2026.11.3 using the same integration code.
+A later local run also passed the full suite with HA Core 2026.12.0 and
+its matching official test fixture against the same integration files.
 
-Before publication, verify the deterministic ZIP and its checksum against the
-tagged source. Publication is a separate owner decision. See the
+The automated tests cover HK50 and HK70. Confirmation on a real HK50 or HK70
+installation is still open. Publication requires a separate decision. See the
 [release checklist](RELEASE_CHECKLIST.md).

@@ -22,6 +22,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from packaging.requirements import Requirement
 
 from scripts import check_dependency_advisories as audit
+from scripts.check_release_ha import locked_current_ha
 
 NOW = datetime(2026, 11, 12, tzinfo=UTC)
 HASH = "a" * 64
@@ -56,12 +57,12 @@ def locks(root, first="sample==1.0", second="sample==1.0"):
 
 def test_real_lock_inventory_includes_all_host_platforms():
     counts, packages = audit.locked_packages(audit.ROOT)
-    assert counts == {"ci/uv.lock": 149}
-    assert len(packages) == 149
-    assert ("homeassistant", "2026.11.0") in packages
-    assert ("homeassistant", "2026.11.1") in packages
-    assert ("pytest-homeassistant", "2026.11.0") in packages
-    assert ("pytest-homeassistant", "2026.11.1") in packages
+    assert counts == {"ci/uv.lock": 159}
+    assert len(packages) == 159
+    minimum = json.loads((audit.ROOT / "hacs.json").read_text())["homeassistant"]
+    for ha_version in (minimum, locked_current_ha()):
+        assert ("homeassistant", ha_version) in packages
+        assert ("pytest-homeassistant", ha_version) in packages
     assert any(name.startswith("pyobjc-") for name, _ in packages)
     assert any(name.startswith("winrt-") for name, _ in packages)
 

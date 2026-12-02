@@ -85,7 +85,9 @@ def test_sensor_values_and_device_info(
     assert enum_sensor.native_value == "heating"
     assert enum_sensor.available
     assert temperature.unique_id == f"{TEST_IDENTITY.global_device_id}_source_inlet_temperature"
-    assert temperature.device_info["serial_number"] == TEST_SERIAL_NUMBER
+    device_info = temperature.device_info
+    assert device_info is not None
+    assert device_info.serial_number == TEST_SERIAL_NUMBER
 
     coordinator.async_set_updated_data(
         {

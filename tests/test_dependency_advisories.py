@@ -59,9 +59,9 @@ def test_real_lock_inventory_includes_all_host_platforms():
     assert counts == {"ci/uv.lock": 149}
     assert len(packages) == 149
     assert ("homeassistant", "2026.11.0") in packages
-    assert ("homeassistant", "2026.11.1") in packages
+    assert ("homeassistant", "2026.11.3") in packages
     assert ("pytest-homeassistant", "2026.11.0") in packages
-    assert ("pytest-homeassistant", "2026.11.1") in packages
+    assert ("pytest-homeassistant", "2026.11.3") in packages
     assert any(name.startswith("pyobjc-") for name, _ in packages)
     assert any(name.startswith("winrt-") for name, _ in packages)
 

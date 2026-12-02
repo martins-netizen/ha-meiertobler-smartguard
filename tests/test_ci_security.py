@@ -123,7 +123,7 @@ def test_advertised_minimum_matches_ci_and_fixture_pins():
     workflow = yaml.safe_load((root / ".github/workflows/validate.yml").read_text())
     matrix = workflow["jobs"]["compatibility"]["strategy"]["matrix"]["include"]
     fixtures = {case["group"]: case["ha"] for case in matrix}
-    assert fixtures == {"ci": minimum, "ci-current": "2026.11.1"}
+    assert fixtures == {"ci": minimum, "ci-current": "2026.11.3"}
     project = tomllib.loads((root / "ci/pyproject.toml").read_text())
     for group, ha in fixtures.items():
         assert f"pytest-homeassistant=={ha}" in project["dependency-groups"][group]

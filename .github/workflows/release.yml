@@ -27,7 +27,7 @@ jobs:
         include:
           - ha: "2026.11.0"
             group: ci
-          - ha: "2026.11.1"
+          - ha: "2026.11.3"
             group: ci-current
     steps:
       - name: Check out repository

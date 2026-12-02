@@ -185,7 +185,7 @@ def test_home_assistant_lock_matches_minimum_and_fixture(
         requirement.name: str(requirement.specifier)
         for requirement in ci_requirements
     }
-    expected = minimum if ci_group == "ci" else "2026.11.1"
+    expected = minimum if ci_group == "ci" else "2026.11.3"
     assert pins["homeassistant"] == pins["pytest-homeassistant"] == f"=={expected}"
     blueprint_path = (
         ROOT
@@ -254,7 +254,7 @@ def test_release_cannot_build_without_both_hAs_and_clean_advisories() -> None:
     data=yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     jobs=data["jobs"]
     assert jobs["compatibility"]["strategy"]["matrix"]["include"] == [
-        {"ha":"2026.11.0","group":"ci"}, {"ha":"2026.11.1","group":"ci-current"}]
+        {"ha":"2026.11.0","group":"ci"}, {"ha":"2026.11.3","group":"ci-current"}]
     gate=jobs["release-gate"]
     assert set(gate["needs"]) == {"compatibility", "advisories"}
     assert gate["if"] == "${{ always() }}"

@@ -21,6 +21,7 @@ from custom_components.meiertobler_smartguard.api import (
     SmartGuardInvalidResponseError,
 )
 from custom_components.meiertobler_smartguard.const import (
+    CONF_HEATING_CIRCUIT,
     CONF_HOST,
     MAX_TIMESTAMP_SECONDS,
 )
@@ -498,8 +499,8 @@ async def test_same_period_does_not_write(hass, config_entry, editor):
     editor["write"].assert_not_awaited()
 
 
-@pytest.mark.parametrize("cause", ["expired", "reloaded", "host"])
-async def test_pending_confirmation_is_bound_to_loaded_runtime_and_host(
+@pytest.mark.parametrize("cause", ["expired", "reloaded", "host", "circuit"])
+async def test_pending_confirmation_is_bound_to_loaded_runtime_host_and_circuit(
     hass, config_entry, editor, cause
 ):
     result = await stage(hass, config_entry)
@@ -510,8 +511,14 @@ async def test_pending_confirmation_is_bound_to_loaded_runtime_and_host(
     elif cause == "reloaded":
         flow._runtime = None
         expected = "source_changed"
-    else:
+    elif cause == "host":
         flow._host = "192.0.2.99"
+        expected = "source_changed"
+    else:
+        hass.config_entries.async_update_entry(
+            config_entry,
+            data={CONF_HOST: TEST_HOST, CONF_HEATING_CIRCUIT: "hk50"},
+        )
         expected = "source_changed"
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"confirm": True}

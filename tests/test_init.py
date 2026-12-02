@@ -6,8 +6,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import ATTR_CONFIG_ENTRY_ID
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.meiertobler_smartguard import (
@@ -16,13 +17,19 @@ from custom_components.meiertobler_smartguard import (
     async_unload_entry,
 )
 from custom_components.meiertobler_smartguard.api import SmartGuardConnectionError
-from custom_components.meiertobler_smartguard.const import CONF_HOST
+from custom_components.meiertobler_smartguard.const import (
+    CONF_HEATING_CIRCUIT,
+    CONF_HOST,
+    DOMAIN,
+    HeatingCircuit,
+)
 from tests.ha_helpers import MockConfigEntry
 
 from .conftest import (
     TEST_GLOBAL_DEVICE_ID,
     TEST_HOST,
     TEST_IDENTITY,
+    TEST_SNAPSHOT,
 )
 
 
@@ -59,10 +66,61 @@ async def test_setup_entry_through_home_assistant(
     assert hass.states.get(temperature_id).state == "12.5"
     assert hass.states.get(select_id).state == "auto"
     mock_api["get_identity"].assert_awaited_once()
-    mock_api["read_all"].assert_awaited_once_with(TEST_IDENTITY.serial_number)
+    mock_api["read_all"].assert_awaited_once_with(
+        TEST_IDENTITY.serial_number, HeatingCircuit.HK60
+    )
 
     assert await hass.config_entries.async_unload(config_entry.entry_id)
     assert config_entry.state is ConfigEntryState.NOT_LOADED
+
+
+@pytest.mark.parametrize("circuit", [HeatingCircuit.HK50, HeatingCircuit.HK70])
+async def test_alternate_circuit_exposes_only_selected_readings(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_api: dict[str, AsyncMock],
+    circuit: HeatingCircuit,
+) -> None:
+    """Alternate circuits load their own sensors and offer no HK60 controls."""
+    hass.config_entries.async_update_entry(
+        config_entry, data={CONF_HOST: TEST_HOST, CONF_HEATING_CIRCUIT: circuit.value}
+    )
+    mock_api["read_all"].return_value = {
+        key.replace("hk60_", f"{circuit.value}_"): value
+        for key, value in TEST_SNAPSHOT.items()
+    }
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    records = er.async_entries_for_config_entry(er.async_get(hass), config_entry.entry_id)
+    assert len(records) == 8
+    assert all(record.domain == "sensor" for record in records)
+    assert all("_hk60_" not in record.unique_id for record in records)
+    status_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{TEST_GLOBAL_DEVICE_ID}_{circuit.value}_operating_status"
+    )
+    assert status_id is not None
+    assert hass.states.get(status_id).state == "heating"
+    mock_api["read_all"].assert_awaited_once_with(TEST_IDENTITY.serial_number, circuit)
+    assert await hass.services.async_call(
+        DOMAIN,
+        "get_write_capabilities",
+        {ATTR_CONFIG_ENTRY_ID: config_entry.entry_id},
+        blocking=True,
+        return_response=True,
+    ) == {"parameters": {}}
+    options = await hass.config_entries.options.async_init(config_entry.entry_id)
+    assert options["reason"] == "holiday_circuit_not_supported"
+    mock_api["set_mode"].assert_not_awaited()
+
+
+async def test_invalid_stored_circuit_fails_before_gateway_io() -> None:
+    """An invalid stored circuit never falls back to a different target."""
+    entry = MagicMock()
+    entry.data = {CONF_HOST: TEST_HOST, CONF_HEATING_CIRCUIT: "hk80"}
+    with pytest.raises(ConfigEntryError) as error:
+        await async_setup_entry(MagicMock(), entry)
+    assert error.value.translation_key == "invalid_circuit"
 
 
 async def test_setup_entry_builds_runtime_and_forwards_platforms() -> None:

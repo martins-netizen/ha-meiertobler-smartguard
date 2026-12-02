@@ -5,6 +5,15 @@ uses stable semantic versions for release candidates and published releases.
 
 ## [Unreleased]
 
+### Added
+
+- Discover enabled HK50, HK60 and HK70 circuits with a valid operating status
+  in setup and reconfiguration. Confirm a single match, choose among multiple
+  matches or retry from the host form if none are found.
+- Add basic read-only HK50 and HK70 circuit sensors. HK60 retains its operating
+  mode control and holiday editor. Existing entries without a circuit setting
+  still use HK60.
+
 ### Fixed
 
 - Keep the guided blueprint's step numbers visible when Home Assistant renders

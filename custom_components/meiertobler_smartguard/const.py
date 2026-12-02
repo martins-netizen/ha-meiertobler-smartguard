@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from enum import StrEnum
 from typing import Literal
 
 DOMAIN = "meiertobler_smartguard"
 CONF_HOST = "host"
+CONF_HEATING_CIRCUIT = "heating_circuit"
 MANUFACTURER = "Meier Tobler"
 MODEL = "SmartGuard 2.0"
 EXPECTED_DEVICE_TYPE = "1001"
@@ -21,6 +23,21 @@ HOLIDAY_TIMESTAMP_KEYS = ("hk60_holiday_start", "hk60_holiday_end")
 DataPointKind = Literal[
     "temperature", "temperature_delta", "duration", "enum", "counter", "boolean", "timestamp"
 ]
+
+
+class HeatingCircuit(StrEnum):
+    """Heating and cooling circuit slots on the SmartGuard controller."""
+
+    HK50 = "hk50"
+    HK60 = "hk60"
+    HK70 = "hk70"
+
+
+HEATING_CIRCUIT_PATHS: dict[HeatingCircuit, tuple[int, int]] = {
+    HeatingCircuit.HK50: (1, 1),
+    HeatingCircuit.HK60: (1, 2),
+    HeatingCircuit.HK70: (1, 3),
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,16 +68,35 @@ HK60_SELECTED_MODE_DATA_POINT = SmartGuardDataPoint(
     (1, 2),
 )
 
-DATA_POINTS: tuple[SmartGuardDataPoint, ...] = (
+GLOBAL_DATA_POINTS: tuple[SmartGuardDataPoint, ...] = (
     SmartGuardDataPoint("source_inlet_temperature", 101001, "temperature"),
     SmartGuardDataPoint("condenser_inlet_temperature", 101008, "temperature"),
     SmartGuardDataPoint("condenser_outlet_temperature", 101009, "temperature"),
+)
+_HK60_DATA_POINTS: tuple[SmartGuardDataPoint, ...] = (
     SmartGuardDataPoint("hk60_flow_temperature", 1001, "temperature", (1, 2)),
     SmartGuardDataPoint("hk60_operating_status", 5003, "enum", (1, 2)),
     HK60_SELECTED_MODE_DATA_POINT,
     SmartGuardDataPoint("hk60_effective_mode", 5005, "enum", (1, 2)),
     SmartGuardDataPoint("hk60_season_status", 5009, "enum", (1, 2)),
 )
+# The manufacturer documents the same basic datapoints for all three slots.
+CIRCUIT_DATA_POINTS: dict[HeatingCircuit, tuple[SmartGuardDataPoint, ...]] = {
+    circuit: (
+        _HK60_DATA_POINTS
+        if circuit == HeatingCircuit.HK60
+        else tuple(
+            replace(
+                point,
+                key=f"{circuit.value}_{point.key.removeprefix('hk60_')}",
+                subsystem_path=subsystem_path,
+            )
+            for point in _HK60_DATA_POINTS
+        )
+    )
+    for circuit, subsystem_path in HEATING_CIRCUIT_PATHS.items()
+}
+DATA_POINTS = (*GLOBAL_DATA_POINTS, *_HK60_DATA_POINTS)
 
 # Manufacturer: SmartGuard, Netzwerk und Datenzugangspunkte, pages 9, 18-20.
 # These modules are optional and must report enabled=true before polling.
@@ -155,7 +191,12 @@ CIRCUIT_MODULE_NAMES: dict[str, str] = {
 }
 ENTITY_MODULE_LABEL_KEYS: dict[str, str] = {
     point.key: MODULE_LABEL_KEYS[point.subsystem_path]
-    for point in (*DATA_POINTS, *OPTIONAL_DATA_POINTS)
+    for points in (
+        GLOBAL_DATA_POINTS,
+        *CIRCUIT_DATA_POINTS.values(),
+        OPTIONAL_DATA_POINTS,
+    )
+    for point in points
 }
 ENTITY_MODULE_LABEL_KEYS.update(
     {key: key for key in MODULE_LABEL_KEYS.values()}
@@ -166,13 +207,13 @@ LABEL_MODULE_IDS: dict[str, str] = {
     for path, key in MODULE_LABEL_KEYS.items()
 }
 
-ENUM_STATES: dict[str, dict[int, str]] = {
-    "hk60_operating_status": {
+_CIRCUIT_ENUM_STATES: dict[str, dict[int, str]] = {
+    "operating_status": {
         0: "standby",
         1: "heating",
         2: "cooling",
     },
-    "hk60_selected_mode": {
+    "selected_mode": {
         0: "auto",
         1: "normal",
         2: "reduced",
@@ -180,16 +221,23 @@ ENUM_STATES: dict[str, dict[int, str]] = {
         4: "heating",
         5: "cooling",
     },
-    "hk60_effective_mode": {
+    "effective_mode": {
         0: "normal",
         1: "reduced",
         2: "away",
         3: "frost_protection",
     },
-    "hk60_season_status": {
+    "season_status": {
         0: "transition",
         1: "heating_season",
         2: "cooling_season",
+    },
+}
+ENUM_STATES: dict[str, dict[int, str]] = {
+    **{
+        f"{circuit.value}_{suffix}": states
+        for circuit in HeatingCircuit
+        for suffix, states in _CIRCUIT_ENUM_STATES.items()
     },
     "controller_smart_grid_status": {
         0: "none",

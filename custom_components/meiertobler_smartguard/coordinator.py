@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import SmartGuardApiClient, SmartGuardError, SmartGuardSnapshot
-from .const import DEFAULT_UPDATE_INTERVAL_SECONDS, DOMAIN
+from .const import DEFAULT_UPDATE_INTERVAL_SECONDS, DOMAIN, HeatingCircuit
 
 if TYPE_CHECKING:
     from .data import SmartGuardConfigEntry
@@ -27,6 +27,7 @@ class SmartGuardCoordinator(DataUpdateCoordinator[SmartGuardSnapshot]):
         config_entry: SmartGuardConfigEntry,
         client: SmartGuardApiClient,
         serial_number: str,
+        circuit: HeatingCircuit = HeatingCircuit.HK60,
     ) -> None:
         super().__init__(
             hass,
@@ -38,10 +39,11 @@ class SmartGuardCoordinator(DataUpdateCoordinator[SmartGuardSnapshot]):
         )
         self.client = client
         self.serial_number = serial_number
+        self.circuit = circuit
 
     async def _async_update_data(self) -> SmartGuardSnapshot:
         """Fetch the latest verified datapoints."""
         try:
-            return await self.client.async_read_all(self.serial_number)
+            return await self.client.async_read_all(self.serial_number, self.circuit)
         except SmartGuardError as err:
             raise UpdateFailed("SmartGuard communication failed") from err

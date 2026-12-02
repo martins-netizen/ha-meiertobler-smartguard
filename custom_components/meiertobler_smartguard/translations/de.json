@@ -26,12 +26,23 @@
       },
       "reconfigure": {
         "title": "SmartGuard neu konfigurieren",
-        "description": "Lokale Gateway-Adresse ändern. Unter der neuen Adresse muss dasselbe physische SmartGuard-Gerät antworten.",
+        "description": "Falls nötig, die lokale Gateway-Adresse ändern. Danach den Heiz-/Kühlkreis auswählen. Unter der Adresse muss dasselbe SmartGuard-Gerät antworten.",
         "data": {
           "host": "Hostname oder IP-Adresse"
         },
         "data_description": {
           "host": "Nur Hostname oder IP-Adresse eingeben, ohne http://, Pfad, Port oder Zugangsdaten."
+        }
+      },
+      "confirm_heating_circuit": {
+        "title": "Heiz-/Kühlkreis bestätigen",
+        "description": "SmartGuard hat einen lesbaren Heiz-/Kühlkreis gefunden: **{circuit}**. Bestätigen Sie diesen Kreis für Home Assistant."
+      },
+      "heating_circuit": {
+        "title": "Heiz-/Kühlkreis auswählen",
+        "description": "Wählen Sie den Kreis, dessen Messwerte Home Assistant anzeigen soll.",
+        "data": {
+          "heating_circuit": "Heiz-/Kühlkreis"
         }
       }
     },
@@ -40,12 +51,15 @@
       "invalid_host": "Gültigen Hostnamen oder gültige IP-Adresse ohne Schema, Pfad oder Port eingeben.",
       "invalid_response": "SmartGuard hat eine unerwartete Antwort geliefert.",
       "unsupported_device": "Das Gerät ist kein unterstütztes SmartGuard-2.0-Gateway.",
-      "unknown": "Unerwarteter Fehler. Home-Assistant-Protokoll prüfen."
+      "unknown": "Unerwarteter Fehler. Home-Assistant-Protokoll prüfen.",
+      "no_heating_circuit": "SmartGuard meldet keinen aktivierten Heiz-/Kühlkreis mit lesbarem Betriebsstatus. Prüfen Sie die Kreiseinstellungen in SmartGuard und versuchen Sie es erneut.",
+      "heating_circuit_unavailable": "Der gewählte Kreis ist nicht mehr lesbar. Prüfen Sie den Kreis in SmartGuard und versuchen Sie es erneut."
     },
     "abort": {
       "already_configured": "Dieses SmartGuard-Gerät ist bereits konfiguriert.",
       "wrong_device": "Die neue Adresse gehört zu einem anderen SmartGuard-Gerät.",
-      "reconfigure_successful": "SmartGuard wurde erfolgreich neu konfiguriert."
+      "reconfigure_successful": "SmartGuard wurde erfolgreich neu konfiguriert.",
+      "gateway_changed": "Unter dieser Adresse antwortet jetzt ein anderes SmartGuard-Gerät. Starten Sie die Einrichtung erneut."
     }
   },
   "exceptions": {
@@ -69,6 +83,9 @@
     },
     "wrong_device": {
       "message": "Ein anderes SmartGuard-Gateway hat geantwortet. Prüfe Einstellungen > System > Reparaturen."
+    },
+    "invalid_circuit": {
+      "message": "Der gespeicherte Heiz-/Kühlkreis ist ungültig. Wählen Sie in der Neukonfiguration einen verfügbaren Kreis."
     }
   },
   "entity": {
@@ -217,6 +234,84 @@
       },
       "hk60_holiday_end": {
         "name": "Ferienende{module_suffix}"
+      },
+      "hk50_flow_temperature": {
+        "name": "Vorlauf IST{module_suffix}"
+      },
+      "hk70_flow_temperature": {
+        "name": "Vorlauf IST{module_suffix}"
+      },
+      "hk50_operating_status": {
+        "name": "Betriebsstatus{module_suffix}",
+        "state": {
+          "standby": "Standby",
+          "heating": "Heizen",
+          "cooling": "Kühlen"
+        }
+      },
+      "hk70_operating_status": {
+        "name": "Betriebsstatus{module_suffix}",
+        "state": {
+          "standby": "Standby",
+          "heating": "Heizen",
+          "cooling": "Kühlen"
+        }
+      },
+      "hk50_selected_mode": {
+        "name": "Moduswahl{module_suffix}",
+        "state": {
+          "auto": "Auto",
+          "normal": "Normal",
+          "reduced": "Reduziert",
+          "frost_protection": "Frostschutz",
+          "heating": "Heizen",
+          "cooling": "Kühlen"
+        }
+      },
+      "hk70_selected_mode": {
+        "name": "Moduswahl{module_suffix}",
+        "state": {
+          "auto": "Auto",
+          "normal": "Normal",
+          "reduced": "Reduziert",
+          "frost_protection": "Frostschutz",
+          "heating": "Heizen",
+          "cooling": "Kühlen"
+        }
+      },
+      "hk50_effective_mode": {
+        "name": "Modus effektiv{module_suffix}",
+        "state": {
+          "normal": "Normal",
+          "reduced": "Reduziert",
+          "away": "Abwesend",
+          "frost_protection": "Frostschutz"
+        }
+      },
+      "hk70_effective_mode": {
+        "name": "Modus effektiv{module_suffix}",
+        "state": {
+          "normal": "Normal",
+          "reduced": "Reduziert",
+          "away": "Abwesend",
+          "frost_protection": "Frostschutz"
+        }
+      },
+      "hk50_season_status": {
+        "name": "Saisonstatus{module_suffix}",
+        "state": {
+          "transition": "Zwischensaison",
+          "heating_season": "Heizsaison",
+          "cooling_season": "Kühlsaison"
+        }
+      },
+      "hk70_season_status": {
+        "name": "Saisonstatus{module_suffix}",
+        "state": {
+          "transition": "Zwischensaison",
+          "heating_season": "Heizsaison",
+          "cooling_season": "Kühlsaison"
+        }
       }
     },
     "select": {
@@ -298,7 +393,8 @@
       "read_failed": "Die Vorprüfung vor dem Schreiben ist fehlgeschlagen. Kein Ferien-Schreibzugriff gestartet. Verbindung prüfen und Dialog neu öffnen.",
       "period_ended": "Der vorgeschlagene Zeitraum ist bereits abgelaufen. Nichts geschrieben. Neues Ende wählen.",
       "write_unknown": "Das Schreiben konnte nicht vollständig bestätigt und der aktuelle Zeitraum nicht gelesen werden. Eine Teiländerung ist möglich. Beide Daten und Betriebsmodus direkt in SmartGuard prüfen, bevor ein neuer Auftrag bestätigt wird. Keine automatische Wiederholung oder Rücksetzung.",
-      "write_incomplete": "Das Schreiben wurde nicht vollständig bestätigt. Zuletzt verifizierter Beginn / Ende: {actual}. Beide Daten und Betriebsmodus direkt in SmartGuard prüfen. Eine Teiländerung oder zwischenzeitliche Änderung ist möglich. Keine automatische Wiederholung oder Rücksetzung."
+      "write_incomplete": "Das Schreiben wurde nicht vollständig bestätigt. Zuletzt verifizierter Beginn / Ende: {actual}. Beide Daten und Betriebsmodus direkt in SmartGuard prüfen. Eine Teiländerung oder zwischenzeitliche Änderung ist möglich. Keine automatische Wiederholung oder Rücksetzung.",
+      "holiday_circuit_not_supported": "Die Ferienbearbeitung ist nur für HK60 verfügbar."
     }
   }
 }

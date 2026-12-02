@@ -26,12 +26,23 @@
       },
       "reconfigure": {
         "title": "Reconfigure SmartGuard",
-        "description": "Update the local gateway address. The same physical SmartGuard device must answer at the new address.",
+        "description": "Update the local gateway address if needed, then choose the heating or cooling circuit. The same SmartGuard device must answer at this address.",
         "data": {
           "host": "Host or IP address"
         },
         "data_description": {
           "host": "Enter only the hostname or IP address, without http://, path, port, or credentials."
+        }
+      },
+      "confirm_heating_circuit": {
+        "title": "Confirm circuit",
+        "description": "SmartGuard found one readable heating or cooling circuit: **{circuit}**. Confirm this circuit for Home Assistant."
+      },
+      "heating_circuit": {
+        "title": "Choose circuit",
+        "description": "Choose which circuit Home Assistant should show readings for.",
+        "data": {
+          "heating_circuit": "Heating or cooling circuit"
         }
       }
     },
@@ -40,12 +51,15 @@
       "invalid_host": "Enter a valid hostname or IP address without scheme, path, or port.",
       "invalid_response": "SmartGuard returned an unexpected response.",
       "unsupported_device": "The device is not a supported SmartGuard 2.0 gateway.",
-      "unknown": "Unexpected error. Check the Home Assistant log."
+      "unknown": "Unexpected error. Check the Home Assistant log.",
+      "no_heating_circuit": "SmartGuard did not report an enabled heating or cooling circuit with a readable operating status. Check the circuit settings in SmartGuard and try again.",
+      "heating_circuit_unavailable": "The selected circuit is no longer readable. Check the circuit in SmartGuard and try again."
     },
     "abort": {
       "already_configured": "This SmartGuard device is already configured.",
       "wrong_device": "The new address belongs to a different SmartGuard device.",
-      "reconfigure_successful": "SmartGuard was reconfigured successfully."
+      "reconfigure_successful": "SmartGuard was reconfigured successfully.",
+      "gateway_changed": "A different SmartGuard device now answers at this address. Start the configuration again."
     }
   },
   "exceptions": {
@@ -69,6 +83,9 @@
     },
     "wrong_device": {
       "message": "A different SmartGuard gateway answered. Check Settings > System > Repairs."
+    },
+    "invalid_circuit": {
+      "message": "The saved heating or cooling circuit is invalid. Reconfigure the integration and choose an available circuit."
     }
   },
   "entity": {
@@ -217,6 +234,84 @@
       },
       "hk60_holiday_end": {
         "name": "Holiday end{module_suffix}"
+      },
+      "hk50_flow_temperature": {
+        "name": "Flow actual{module_suffix}"
+      },
+      "hk70_flow_temperature": {
+        "name": "Flow actual{module_suffix}"
+      },
+      "hk50_operating_status": {
+        "name": "Operating status{module_suffix}",
+        "state": {
+          "standby": "Standby",
+          "heating": "Heating",
+          "cooling": "Cooling"
+        }
+      },
+      "hk70_operating_status": {
+        "name": "Operating status{module_suffix}",
+        "state": {
+          "standby": "Standby",
+          "heating": "Heating",
+          "cooling": "Cooling"
+        }
+      },
+      "hk50_selected_mode": {
+        "name": "Selected mode{module_suffix}",
+        "state": {
+          "auto": "Auto",
+          "normal": "Normal",
+          "reduced": "Reduced",
+          "frost_protection": "Frost protection",
+          "heating": "Heating",
+          "cooling": "Cooling"
+        }
+      },
+      "hk70_selected_mode": {
+        "name": "Selected mode{module_suffix}",
+        "state": {
+          "auto": "Auto",
+          "normal": "Normal",
+          "reduced": "Reduced",
+          "frost_protection": "Frost protection",
+          "heating": "Heating",
+          "cooling": "Cooling"
+        }
+      },
+      "hk50_effective_mode": {
+        "name": "Effective mode{module_suffix}",
+        "state": {
+          "normal": "Normal",
+          "reduced": "Reduced",
+          "away": "Away",
+          "frost_protection": "Frost protection"
+        }
+      },
+      "hk70_effective_mode": {
+        "name": "Effective mode{module_suffix}",
+        "state": {
+          "normal": "Normal",
+          "reduced": "Reduced",
+          "away": "Away",
+          "frost_protection": "Frost protection"
+        }
+      },
+      "hk50_season_status": {
+        "name": "Season status{module_suffix}",
+        "state": {
+          "transition": "Transition season",
+          "heating_season": "Heating season",
+          "cooling_season": "Cooling season"
+        }
+      },
+      "hk70_season_status": {
+        "name": "Season status{module_suffix}",
+        "state": {
+          "transition": "Transition season",
+          "heating_season": "Heating season",
+          "cooling_season": "Cooling season"
+        }
       }
     },
     "select": {
@@ -298,7 +393,8 @@
       "read_failed": "The pre-write check failed. No holiday write was started. Check the connection and reopen the editor.",
       "period_ended": "The proposed period has already ended. Nothing was written. Choose a new end time.",
       "write_unknown": "The write could not be fully verified and the current period could not be read. A partial change is possible. Check both dates and the operating mode directly in SmartGuard before making another confirmed request. No automatic retry or rollback was performed.",
-      "write_incomplete": "The write was not fully confirmed. Last verified start / end: {actual}. Check both dates and the operating mode directly in SmartGuard. A partial or concurrent change is possible. No automatic retry or rollback was performed."
+      "write_incomplete": "The write was not fully confirmed. Last verified start / end: {actual}. Check both dates and the operating mode directly in SmartGuard. A partial or concurrent change is possible. No automatic retry or rollback was performed.",
+      "holiday_circuit_not_supported": "Holiday editing is only available for HK60."
     }
   }
 }

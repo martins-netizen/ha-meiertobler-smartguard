@@ -12,6 +12,7 @@ from custom_components.meiertobler_smartguard.api import (
     SmartGuardApiClient,
     SmartGuardConnectionError,
 )
+from custom_components.meiertobler_smartguard.const import HeatingCircuit
 from custom_components.meiertobler_smartguard.coordinator import SmartGuardCoordinator
 from tests.ha_helpers import MockConfigEntry
 
@@ -33,7 +34,7 @@ async def test_coordinator_reads_snapshot(
     )
 
     assert await coordinator._async_update_data() == TEST_SNAPSHOT
-    client.async_read_all.assert_awaited_once_with(TEST_SERIAL_NUMBER)
+    client.async_read_all.assert_awaited_once_with(TEST_SERIAL_NUMBER, HeatingCircuit.HK60)
 
 
 async def test_coordinator_maps_client_error(

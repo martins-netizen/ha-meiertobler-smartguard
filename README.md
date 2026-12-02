@@ -22,22 +22,26 @@ The graphic is an illustrative feature overview, not a live installation screens
   displays of controller settings.
 - **Configured names:** keep short measurement-first names and show circuit/storage
   assignments separately; diagnostic label sensors show the configured labels.
-  Numeric readings and mode control continue to cover HK60 only.
+- **HK50 and HK70 (development):** actual flow temperature, operating status,
+  selected/effective mode and season for the circuit chosen during setup. These
+  sensors are read-only. Mode control and the holiday editor are specific to HK60.
 - **Controller:** outdoor temperature, Smart Grid status and three fault inputs.
-- **Mode control:** Auto, Normal, Reduced, Frost protection, Heating and Cooling.
-  Every write is immediately read back; an unconfirmed change reports an error.
+- **HK60 mode control:** Auto, Normal, Reduced, Frost protection, Heating and
+  Cooling. Every write is immediately read back; an unconfirmed change reports
+  an error.
 - **HK60 holidays:** two read-only date sensors and a whole-period editor with
   explicit confirmation, source checks and readback of both dates.
 - **Optional storage:** heating-buffer and hot-water temperatures, reported
   heater indicators, diagnostic operating-hour counters and buffer heat request.
 - **Local operation:** one coordinated poll every 60 seconds, UI setup,
-  gateway-address reconfiguration, actionable configuration repairs and redacted
+  gateway reconfiguration, actionable configuration repairs and redacted
   diagnostics.
 
-With every supported module and reading available, the integration supports
-**32 numeric/enum/timestamp sensors, six diagnostic label sensors, six binary
-sensors and one mode select** (45 entities). This is the supported maximum;
-module availability and saved entity activation determine what you see.
+With HK60 selected and every supported module and reading available, the
+integration supports **32 numeric/enum/timestamp sensors, six diagnostic label
+sensors, six binary sensors and one mode select** (45 entities). This is the
+supported maximum; module availability and saved entity activation determine
+what you see.
 
 Heater indicators and heat requests report gateway status; they do not measure
 electrical power or energy. This integration adds no heater controls or editable
@@ -99,6 +103,10 @@ separate Home Assistant configuration; they are not supplied by this integration
 4. Enter the gateway hostname or IP address, without a scheme, port, path or
    credentials. Keep the gateway on a trusted local network.
 
+The development version discovers enabled HK50, HK60 and HK70 circuits with a
+readable operating status. Confirm the detected circuit or choose one if several
+are offered. See [circuit discovery and reconfiguration](docs/INSTALLATION.md#choose-a-heating-or-cooling-circuit).
+
 For **HA 2026.9 and 2026.10**, use SmartGuard **0.7.2** through HACS. Restart
 HA, then add the integration under **Settings → Devices & services**. The
 project is in the default catalogue. HA 2026.11 migrates existing HACS
@@ -139,7 +147,8 @@ See [the holiday contract and plan](docs/HOLIDAY_MODE_PLAN.md).
   2026.11.1**, full statement/branch coverage of every integration module,
   CodeQL and a fail-closed audit of every locked package version. The same
   dependency audit runs daily. See the [security and quality baseline](docs/CI_SECURITY_BASELINE.md).
-- **SmartGuard 2.0, device type `1001`.** HK60 must be enabled for its entities.
+- **SmartGuard 2.0, device type `1001`.** Circuit entities require the selected
+  circuit to be enabled on the gateway.
 - Storage and additional operating readings are optional. Unsupported or
   unavailable optional readings do not block the original entities.
 - **Trusted local network required:** the gateway REST API uses unauthenticated

@@ -211,6 +211,32 @@ async def test_confirmation_rechecks_that_the_discovered_circuit_stays_available
     flow_client.async_read_all.assert_not_awaited()
 
 
+async def test_confirmation_retries_when_the_selected_snapshot_fails(
+    hass: HomeAssistant, flow_client: MagicMock
+) -> None:
+    """A readable operating status alone cannot save an incomplete snapshot."""
+    flow_client.async_read_all.side_effect = (
+        SmartGuardInvalidResponseError(),
+        {"hk50_operating_status": 0},
+    )
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={"source": config_entries.SOURCE_USER},
+        data={CONF_HOST: TEST_HOST},
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "confirm_heating_circuit"
+    assert result["errors"] == {"base": "invalid_response"}
+    assert not hass.config_entries.async_entries(DOMAIN)
+
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"][CONF_HEATING_CIRCUIT] == "hk50"
+
+
 @pytest.mark.parametrize("status", [None, True, 1.0, 99])
 async def test_choice_requires_valid_status_in_selected_snapshot(
     hass: HomeAssistant, flow_client: MagicMock, status: object
@@ -363,6 +389,45 @@ async def test_reconfigure_success(
     }
     assert config_entry.unique_id == TEST_GLOBAL_DEVICE_ID
     assert hass.config_entries.async_entries(DOMAIN) == [config_entry]
+
+
+@pytest.mark.parametrize("stored_circuit", [[], {}])
+async def test_reconfigure_replaces_an_invalid_stored_circuit(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    flow_client: MagicMock,
+    stored_circuit: object,
+) -> None:
+    """A malformed saved value does not prevent choosing a readable circuit."""
+    hass.config_entries.async_update_entry(
+        config_entry,
+        data={CONF_HOST: TEST_HOST, CONF_HEATING_CIRCUIT: stored_circuit},
+    )
+    flow_client.async_discover_heating_circuits.return_value = {
+        HeatingCircuit.HK50: "Radiators",
+        HeatingCircuit.HK60: "Floor heating",
+    }
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": config_entry.entry_id,
+        },
+        data={CONF_HOST: TEST_HOST},
+    )
+
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "heating_circuit"
+    marker = next(iter(result["data_schema"].schema))
+    assert marker.description is None
+
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_HEATING_CIRCUIT: "hk50"}
+    )
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reconfigure_successful"
+    assert config_entry.data == {CONF_HOST: TEST_HOST, CONF_HEATING_CIRCUIT: "hk50"}
 
 
 async def test_reconfigure_rejects_wrong_device(

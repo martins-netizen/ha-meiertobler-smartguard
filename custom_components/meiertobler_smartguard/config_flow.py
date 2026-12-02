@@ -230,7 +230,7 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=self.add_suggested_values_to_schema(
                 schema,
                 {CONF_HEATING_CIRCUIT: suggested}
-                if suggested in self._gateway.circuits
+                if isinstance(suggested, str) and suggested in self._gateway.circuits
                 else None,
             ),
             errors=errors,

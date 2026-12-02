@@ -3,13 +3,25 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any
 
 import probatio
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import (
+    SOURCE_RECONFIGURE,
+    ConfigEntry,
+    ConfigFlow,
+    ConfigFlowResult,
+)
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.selector import TextSelector
+from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+)
 
 from .api import (
     SmartGuardApiClient,
@@ -20,11 +32,45 @@ from .api import (
     SmartGuardUnsupportedDeviceError,
     normalize_host,
 )
-from .const import CONF_HOST, DOMAIN, MODEL
+from .const import (
+    CONF_HEATING_CIRCUIT,
+    CONF_HOST,
+    DOMAIN,
+    ENUM_STATES,
+    MODEL,
+    HeatingCircuit,
+)
+from .entity import _circuit_display_name
 from .holiday_flow import SmartGuardHolidayOptionsFlow
 
 _LOGGER = logging.getLogger(__name__)
 _HOST_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): TextSelector()})
+
+
+@dataclass(frozen=True, slots=True)
+class _DiscoveredGateway:
+    """Hold the identity and readable circuits from the submitted address."""
+
+    host: str
+    client: SmartGuardApiClient
+    identity: SmartGuardIdentity
+    circuits: dict[HeatingCircuit, str | None]
+
+    def circuit_display_name(self, circuit: HeatingCircuit) -> str:
+        """Display the technical circuit and its optional local label."""
+        return _circuit_display_name(circuit.value.upper(), self.circuits[circuit])
+
+
+def _validation_error(error: Exception) -> str:
+    """Map gateway validation failures to translated form errors."""
+    if isinstance(error, (SmartGuardConnectionError, SmartGuardTimeoutError)):
+        return "cannot_connect"
+    if isinstance(error, SmartGuardUnsupportedDeviceError):
+        return "unsupported_device"
+    if isinstance(error, SmartGuardInvalidResponseError):
+        return "invalid_response"
+    _LOGGER.exception("Unexpected exception during SmartGuard configuration")
+    return "unknown"
 
 
 class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -32,6 +78,8 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
     MINOR_VERSION = 1
+
+    _gateway: _DiscoveredGateway
 
     @staticmethod
     @callback
@@ -46,83 +94,179 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
         """Set up a SmartGuard gateway."""
-        errors: dict[str, str] = {}
-        if user_input is not None:
-            try:
-                host = normalize_host(user_input[CONF_HOST])
-                identity = await self._async_validate(host)
-            except ValueError:
-                errors[CONF_HOST] = "invalid_host"
-            except SmartGuardTimeoutError:
-                errors["base"] = "cannot_connect"
-            except SmartGuardConnectionError:
-                errors["base"] = "cannot_connect"
-            except SmartGuardUnsupportedDeviceError:
-                errors["base"] = "unsupported_device"
-            except SmartGuardInvalidResponseError:
-                errors["base"] = "invalid_response"
-            except Exception:
-                _LOGGER.exception("Unexpected exception during SmartGuard setup")
-                errors["base"] = "unknown"
-            else:
-                await self.async_set_unique_id(identity.global_device_id)
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(
-                    title=MODEL,
-                    data={CONF_HOST: host},
-                )
-
-        return self.async_show_form(
-            step_id="user",
-            data_schema=_HOST_SCHEMA,
-            errors=errors,
-        )
+        return await self._async_step_host(user_input)
 
     async def async_step_reconfigure(
         self,
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
-        """Change the gateway host while preserving device identity."""
-        entry = self._get_reconfigure_entry()
+        """Change the address or circuit while preserving the gateway identity."""
+        return await self._async_step_host(user_input, self._get_reconfigure_entry())
+
+    async def _async_step_host(
+        self,
+        user_input: dict[str, Any] | None,
+        entry: ConfigEntry | None = None,
+    ) -> ConfigFlowResult:
+        """Validate the gateway and offer its readable circuits."""
+        step_id = "user" if entry is None else "reconfigure"
+        if user_input is None:
+            return self._show_host_form(
+                step_id, entry.data[CONF_HOST] if entry is not None else None
+            )
+
+        submitted_host = user_input[CONF_HOST]
+        try:
+            host = normalize_host(submitted_host)
+        except ValueError:
+            return self._show_host_form(
+                step_id, submitted_host, {CONF_HOST: "invalid_host"}
+            )
+
+        try:
+            client = SmartGuardApiClient(host, async_get_clientsession(self.hass))
+            identity = await client.async_get_identity()
+        except Exception as err:
+            return self._show_host_form(step_id, host, {"base": _validation_error(err)})
+
+        await self.async_set_unique_id(identity.global_device_id)
+        if entry is None:
+            self._abort_if_unique_id_configured()
+        else:
+            self._abort_if_unique_id_mismatch(reason="wrong_device")
+
+        try:
+            circuits = await client.async_discover_heating_circuits(
+                identity.serial_number
+            )
+        except Exception as err:
+            return self._show_host_form(step_id, host, {"base": _validation_error(err)})
+        if not circuits:
+            return self._show_host_form(step_id, host, {"base": "no_heating_circuit"})
+
+        self._gateway = _DiscoveredGateway(host, client, identity, circuits)
+        if len(circuits) == 1:
+            return await self.async_step_confirm_heating_circuit()
+        return await self.async_step_heating_circuit()
+
+    def _show_host_form(
+        self,
+        step_id: str,
+        host: str | None,
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
+        """Return the initial form with the current address prefilled."""
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=self.add_suggested_values_to_schema(
+                _HOST_SCHEMA, {CONF_HOST: host} if host is not None else None
+            ),
+            errors=errors,
+            last_step=False,
+        )
+
+    async def async_step_confirm_heating_circuit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm the only circuit that passed discovery."""
+        circuit = next(iter(self._gateway.circuits))
         errors: dict[str, str] = {}
         if user_input is not None:
-            try:
-                host = normalize_host(user_input[CONF_HOST])
-                identity = await self._async_validate(host)
-            except ValueError:
-                errors[CONF_HOST] = "invalid_host"
-            except (SmartGuardConnectionError, SmartGuardTimeoutError):
-                errors["base"] = "cannot_connect"
-            except SmartGuardUnsupportedDeviceError:
-                errors["base"] = "unsupported_device"
-            except SmartGuardInvalidResponseError:
-                errors["base"] = "invalid_response"
-            except Exception:
-                _LOGGER.exception(
-                    "Unexpected exception during SmartGuard reconfiguration"
-                )
-                errors["base"] = "unknown"
-            else:
-                await self.async_set_unique_id(identity.global_device_id)
-                self._abort_if_unique_id_mismatch(reason="wrong_device")
-                return self.async_update_reload_and_abort(
-                    entry,
-                    data_updates={CONF_HOST: host},
-                )
+            result = await self._async_save_circuit(circuit)
+            if not isinstance(result, str):
+                return result
+            errors["base"] = result
 
-        schema = self.add_suggested_values_to_schema(
-            _HOST_SCHEMA,
-            {CONF_HOST: entry.data[CONF_HOST]},
+        return self.async_show_form(
+            step_id="confirm_heating_circuit",
+            description_placeholders={
+                "circuit": self._gateway.circuit_display_name(circuit)
+            },
+            errors=errors,
+            last_step=True,
+        )
+
+    async def async_step_heating_circuit(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Choose among the circuits that passed discovery."""
+        entry = (
+            self._get_reconfigure_entry()
+            if self.source == SOURCE_RECONFIGURE
+            else None
+        )
+        suggested = (
+            entry.data.get(CONF_HEATING_CIRCUIT, HeatingCircuit.HK60.value)
+            if entry is not None
+            else None
+        )
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            circuit = HeatingCircuit(user_input[CONF_HEATING_CIRCUIT])
+            result = await self._async_save_circuit(circuit)
+            if not isinstance(result, str):
+                return result
+            errors["base"] = result
+            suggested = circuit.value
+
+        schema = probatio.Schema(
+            {
+                probatio.Required(CONF_HEATING_CIRCUIT): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            SelectOptionDict(
+                                value=circuit.value,
+                                label=self._gateway.circuit_display_name(circuit),
+                            )
+                            for circuit in self._gateway.circuits
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                )
+            }
         )
         return self.async_show_form(
-            step_id="reconfigure",
-            data_schema=schema,
+            step_id="heating_circuit",
+            data_schema=self.add_suggested_values_to_schema(
+                schema,
+                {CONF_HEATING_CIRCUIT: suggested}
+                if suggested in self._gateway.circuits
+                else None,
+            ),
             errors=errors,
+            last_step=True,
         )
 
-    async def _async_validate(self, host: str) -> SmartGuardIdentity:
-        """Validate identity and all read-only datapoints before saving."""
-        client = SmartGuardApiClient(host, async_get_clientsession(self.hass))
-        identity = await client.async_get_identity()
-        await client.async_read_all(identity.serial_number)
-        return identity
+    async def _async_save_circuit(
+        self, circuit: HeatingCircuit
+    ) -> ConfigFlowResult | str:
+        """Recheck the same gateway and the chosen circuit before saving."""
+        gateway = self._gateway
+        try:
+            identity = await gateway.client.async_get_identity()
+            if identity != gateway.identity:
+                return self.async_abort(reason="gateway_changed")
+            circuits = await gateway.client.async_discover_heating_circuits(
+                identity.serial_number
+            )
+            if circuit not in circuits:
+                return "heating_circuit_unavailable"
+            snapshot = await gateway.client.async_read_all(
+                identity.serial_number, circuit
+            )
+        except Exception as err:
+            return _validation_error(err)
+
+        status_key = f"{circuit.value}_operating_status"
+        status = snapshot.get(status_key)
+        if type(status) is not int or status not in ENUM_STATES[status_key]:
+            return "heating_circuit_unavailable"
+
+        data = {CONF_HOST: gateway.host, CONF_HEATING_CIRCUIT: circuit.value}
+        if self.source == SOURCE_RECONFIGURE:
+            self._abort_if_unique_id_mismatch(reason="wrong_device")
+            return self.async_update_reload_and_abort(
+                self._get_reconfigure_entry(), data_updates=data
+            )
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=MODEL, data=data)

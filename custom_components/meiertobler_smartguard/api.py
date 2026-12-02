@@ -17,13 +17,17 @@ import aiohttp
 from yarl import URL
 
 from .const import (
-    DATA_POINTS,
+    CIRCUIT_DATA_POINTS,
     DEFAULT_REQUEST_TIMEOUT_SECONDS,
+    ENUM_STATES,
     EXPECTED_DEVICE_TYPE,
+    GLOBAL_DATA_POINTS,
+    HEATING_CIRCUIT_PATHS,
     HK60_SELECTED_MODE_DATA_POINT,
     HK60_SELECTED_MODE_TO_VALUE,
     MODULE_LABEL_KEYS,
     OPTIONAL_DATA_POINTS,
+    HeatingCircuit,
     SmartGuardDataPoint,
 )
 from .holiday import HolidayPeriod, HolidayState, holiday_write_plan
@@ -139,18 +143,57 @@ class SmartGuardApiClient:
             device_type=device_type,
         )
 
-    async def async_read_all(self, serial_number: str) -> SmartGuardSnapshot:
+    async def async_discover_heating_circuits(
+        self, serial_number: str
+    ) -> dict[HeatingCircuit, str | None]:
+        """Detect enabled circuits with a valid reported operating status."""
+        circuits: dict[HeatingCircuit, str | None] = {}
+        for circuit, subsystem_path in HEATING_CIRCUIT_PATHS.items():
+            status_point = next(
+                point
+                for point in CIRCUIT_DATA_POINTS[circuit]
+                if point.datapoint_id == 5003
+            )
+            try:
+                config = await self._async_get_subsystem_config(
+                    serial_number, subsystem_path
+                )
+                if config.get("enabled") is not True:
+                    continue
+                status = await self.async_read_datapoint(serial_number, status_point)
+            except SmartGuardError:
+                _LOGGER.debug("SmartGuard circuit %s unavailable", circuit)
+                continue
+            if status in ENUM_STATES[status_point.key]:
+                circuits[circuit] = normalize_module_label(config.get("label"))
+        return circuits
+
+    async def async_read_all(
+        self, serial_number: str, circuit: HeatingCircuit = HeatingCircuit.HK60
+    ) -> SmartGuardSnapshot:
         """Read core values and independently collect available optional values."""
         snapshot: SmartGuardSnapshot = {}
-        for datapoint in DATA_POINTS:
+        for datapoint in (*GLOBAL_DATA_POINTS, *CIRCUIT_DATA_POINTS[circuit]):
             snapshot[datapoint.key] = await self.async_read_datapoint(
                 serial_number,
                 datapoint,
             )
-        snapshot.update(await self._async_read_optional(serial_number))
+        snapshot.update(await self._async_read_optional(serial_number, circuit))
         return snapshot
 
-    async def _async_read_optional(self, serial_number: str) -> SmartGuardSnapshot:
+    async def _async_get_subsystem_config(
+        self, serial_number: str, subsystem_path: tuple[int, int] | None
+    ) -> dict[str, Any]:
+        """Read the configuration of one installed module or the controller."""
+        path = f"/api/v1/{EXPECTED_DEVICE_TYPE}/{serial_number}"
+        if subsystem_path is not None:
+            group, unit = subsystem_path
+            path = f"{path}/{group}/{unit}"
+        return await self._async_get_json(f"{path}/config")
+
+    async def _async_read_optional(
+        self, serial_number: str, circuit: HeatingCircuit
+    ) -> SmartGuardSnapshot:
         """Read enabled optional modules without failing the core update."""
         snapshot: SmartGuardSnapshot = {}
         for subsystem_path in dict.fromkeys(
@@ -159,12 +202,10 @@ class SmartGuardApiClient:
                 *MODULE_LABEL_KEYS,
             )
         ):
-            path = f"/api/v1/{EXPECTED_DEVICE_TYPE}/{serial_number}"
-            if subsystem_path is not None:
-                group, unit = subsystem_path
-                path = f"{path}/{group}/{unit}"
             try:
-                config = await self._async_get_json(f"{path}/config")
+                config = await self._async_get_subsystem_config(
+                    serial_number, subsystem_path
+                )
             except SmartGuardError:
                 _LOGGER.debug(
                     "Optional SmartGuard module %s unavailable", subsystem_path
@@ -175,6 +216,11 @@ class SmartGuardApiClient:
             label = normalize_module_label(config.get("label"))
             if label is not None:
                 snapshot[MODULE_LABEL_KEYS[subsystem_path]] = label
+            if (
+                subsystem_path == HEATING_CIRCUIT_PATHS[HeatingCircuit.HK60]
+                and circuit != HeatingCircuit.HK60
+            ):
+                continue
             for datapoint in OPTIONAL_DATA_POINTS:
                 if datapoint.subsystem_path != subsystem_path:
                     continue

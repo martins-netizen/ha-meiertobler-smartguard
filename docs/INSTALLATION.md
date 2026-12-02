@@ -36,6 +36,25 @@ require GitHub authentication. HA 2026.11 automatically migrates existing HACS
 repositories; do not reinstall HACS or recreate configured entries. See the
 [official Marketplace guide](https://www.home-assistant.io/integrations/marketplace/).
 
+## Choose a heating or cooling circuit
+
+The development version checks HK50, HK60 and HK70 when you enter the gateway
+address. It offers circuits that SmartGuard reports as enabled and that return a
+valid operating status. A circuit in standby can still be selected.
+
+- If one circuit is detected, confirm it. If several are detected, choose one.
+- If none are offered, check the circuit configuration in SmartGuard and submit
+  the gateway address again.
+- The selected circuit supplies the basic flow temperature, operating status,
+  selected/effective mode and season sensors. HK50 and HK70 are read-only.
+  The operating-mode control and holiday editor are available for HK60.
+
+Existing entries without an explicit selection continue to use HK60. To change
+the address or select another circuit on the same gateway, open **Settings →
+Devices & services → Meier Tobler SmartGuard**, then choose **Reconfigure** from
+the entry's three-dot menu. Review any circuit-specific dashboard and automation
+references after changing the selected circuit.
+
 ## Older HA: install with HACS
 
 1. Install HACS using its [official guide](https://www.hacs.xyz/docs/use/download/download/)
@@ -77,7 +96,7 @@ integrations still need a restart on HA 2026.11+.
 
 Optional storage and [operating entities](OPERATING_READINGS.md) appear after
 their first valid readings. Operating-hour counters are diagnostic entities.
-Missing optional modules do not block the original heat-pump and HK60 entities.
+The heat-pump and selected-circuit entities can work without optional modules.
 
 Check [GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
 for the current stable version. From 0.7.2, newly registered diagnostic counters
@@ -118,8 +137,7 @@ Source: [HA 2026.11 repository documentation selection](https://github.com/home-
 
 The dashboard timestamp entities are read-only. Open **Settings → Devices &
 services → Meier Tobler SmartGuard**, then use the **Configure gear beside the
-existing gateway entry**. The three-dot **Reconfigure** action changes the host;
-it does not open the holiday editor. Choose both dates, review the old/new and
+existing HK60 gateway entry**. Choose both dates, review the old/new and
 intermediate periods, and explicitly confirm. Opening the editor writes nothing.
 If the gear is missing immediately after updating files, restart HA to load the
 new flow. Keep the existing config entry.

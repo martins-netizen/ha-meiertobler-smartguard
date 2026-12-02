@@ -17,7 +17,13 @@ from homeassistant.exceptions import ServiceValidationError, Unauthorized, Unkno
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 
-from .const import DOMAIN, HK60_MODE_SELECT_KEY, HK60_SELECTED_MODE_OPTIONS
+from .const import (
+    CONF_HEATING_CIRCUIT,
+    DOMAIN,
+    HK60_MODE_SELECT_KEY,
+    HK60_SELECTED_MODE_OPTIONS,
+    HeatingCircuit,
+)
 from .data import SmartGuardConfigEntry
 
 _SERVICE_GET_WRITE_CAPABILITIES = "get_write_capabilities"
@@ -61,6 +67,11 @@ async def _async_get_write_capabilities(call: ServiceCall) -> ServiceResponse:
             translation_domain=DOMAIN,
             translation_key="write_capabilities_target_unavailable",
         )
+    if (
+        entry.data.get(CONF_HEATING_CIRCUIT, HeatingCircuit.HK60)
+        != HeatingCircuit.HK60
+    ):
+        return {"parameters": {}}
     registry = er.async_get(hass)
     unique_id = entry.runtime_data.entity_unique_id(HK60_MODE_SELECT_KEY)
     select = next(

@@ -18,11 +18,12 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .api import SmartGuardValue
 from .const import (
-    DATA_POINTS,
+    CIRCUIT_DATA_POINTS,
     ENUM_STATES,
     HOLIDAY_TIMESTAMP_KEYS,
     MAX_TIMESTAMP_SECONDS,
     MODULE_LABEL_KEYS,
+    HeatingCircuit,
 )
 from .data import SmartGuardConfigEntry
 from .entity import SmartGuardEntity, async_add_optional_entities
@@ -57,7 +58,7 @@ def _timestamp_formatter(value: SmartGuardValue) -> datetime | None:
     return datetime(1970, 1, 1, tzinfo=UTC) + timedelta(seconds=value)
 
 
-SENSOR_DESCRIPTIONS: tuple[SmartGuardSensorEntityDescription, ...] = (
+_GLOBAL_SENSOR_DESCRIPTIONS: tuple[SmartGuardSensorEntityDescription, ...] = (
     SmartGuardSensorEntityDescription(
         key="source_inlet_temperature",
         translation_key="source_inlet_temperature",
@@ -82,26 +83,41 @@ SENSOR_DESCRIPTIONS: tuple[SmartGuardSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         suggested_display_precision=2,
     ),
-    SmartGuardSensorEntityDescription(
-        key="hk60_flow_temperature",
-        translation_key="hk60_flow_temperature",
-        device_class=SensorDeviceClass.TEMPERATURE,
-        state_class=SensorStateClass.MEASUREMENT,
-        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
-        suggested_display_precision=1,
-    ),
-    *(
-        SmartGuardSensorEntityDescription(
-            key=point.key,
-            translation_key=point.key,
-            device_class=SensorDeviceClass.ENUM,
-            options=list(ENUM_STATES[point.key].values()),
-            value_formatter=_enum_formatter(point.key),
-        )
-        for point in DATA_POINTS
-        if point.kind == "enum"
-    ),
 )
+
+
+def _circuit_sensor_descriptions(
+    circuit: HeatingCircuit,
+) -> tuple[SmartGuardSensorEntityDescription, ...]:
+    temperature_key = f"{circuit.value}_flow_temperature"
+    return (
+        SmartGuardSensorEntityDescription(
+            key=temperature_key,
+            translation_key=temperature_key,
+            device_class=SensorDeviceClass.TEMPERATURE,
+            state_class=SensorStateClass.MEASUREMENT,
+            native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+            suggested_display_precision=1,
+        ),
+        *(
+            SmartGuardSensorEntityDescription(
+                key=point.key,
+                translation_key=point.key,
+                device_class=SensorDeviceClass.ENUM,
+                options=list(ENUM_STATES[point.key].values()),
+                value_formatter=_enum_formatter(point.key),
+            )
+            for point in CIRCUIT_DATA_POINTS[circuit]
+            if point.kind == "enum"
+        ),
+    )
+
+
+_SENSOR_DESCRIPTIONS_BY_CIRCUIT = {
+    circuit: (*_GLOBAL_SENSOR_DESCRIPTIONS, *_circuit_sensor_descriptions(circuit))
+    for circuit in HeatingCircuit
+}
+SENSOR_DESCRIPTIONS = _SENSOR_DESCRIPTIONS_BY_CIRCUIT[HeatingCircuit.HK60]
 
 OPTIONAL_SENSOR_DESCRIPTIONS: tuple[SmartGuardSensorEntityDescription, ...] = (
     *(
@@ -245,7 +261,10 @@ async def async_setup_entry(
 ) -> None:
     """Set up SmartGuard sensors from a config entry."""
     async_add_entities(
-        SmartGuardSensor(entry, description) for description in SENSOR_DESCRIPTIONS
+        SmartGuardSensor(entry, description)
+        for description in _SENSOR_DESCRIPTIONS_BY_CIRCUIT[
+            entry.runtime_data.coordinator.circuit
+        ]
     )
     async_add_optional_entities(
         entry,

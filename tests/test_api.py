@@ -18,7 +18,7 @@ from custom_components.meiertobler_smartguard.api import (
     SmartGuardWriteVerificationError,
     normalize_host,
 )
-from custom_components.meiertobler_smartguard.const import DATA_POINTS
+from custom_components.meiertobler_smartguard.const import DATA_POINTS, HeatingCircuit
 
 
 class FakeResponse:
@@ -120,6 +120,97 @@ class ApiClientTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(
             "http://192.0.2.10/api/v1/1001/654321/1/2/datapoints/5009", session.urls
         )
+
+    async def test_discovers_enabled_circuits_including_standby(self) -> None:
+        session = FakeSession(
+            [
+                FakeResponse(200, {"enabled": True, "label": " HK50 Ground floor "}),
+                FakeResponse(200, {"value": 0}),
+                FakeResponse(404, {}),
+                FakeResponse(200, {"enabled": True, "label": "\n"}),
+                FakeResponse(200, {"value": 2}),
+            ]
+        )
+        client = SmartGuardApiClient("192.0.2.10", session)
+
+        self.assertEqual(
+            await client.async_discover_heating_circuits("654321"),
+            {HeatingCircuit.HK50: "HK50 Ground floor", HeatingCircuit.HK70: None},
+        )
+        base_url = "http://192.0.2.10/api/v1/1001/654321"
+        self.assertEqual(
+            session.urls,
+            [
+                f"{base_url}/1/1/config",
+                f"{base_url}/1/1/datapoints/5003",
+                f"{base_url}/1/2/config",
+                f"{base_url}/1/3/config",
+                f"{base_url}/1/3/datapoints/5003",
+            ],
+        )
+        self.assertTrue(all(method == "GET" for method, _, _ in session.calls))
+
+    async def test_discovery_rejects_unconfirmed_circuits(self) -> None:
+        session = FakeSession(
+            [
+                FakeResponse(200, {"enabled": 1}),
+                FakeResponse(200, {"enabled": True}),
+                FakeResponse(200, {"value": 3}),
+                FakeResponse(200, {"enabled": True}),
+                FakeResponse(200, {"value": False}),
+            ]
+        )
+        client = SmartGuardApiClient("192.0.2.10", session)
+
+        self.assertEqual(await client.async_discover_heating_circuits("654321"), {})
+        self.assertFalse(session.responses)
+
+    async def test_reads_only_selected_nonlegacy_circuit_datapoints(self) -> None:
+        for circuit, slot in ((HeatingCircuit.HK50, 1), (HeatingCircuit.HK70, 3)):
+            with self.subTest(circuit=circuit):
+                session = FakeSession(
+                    [
+                        FakeResponse(200, {"value": value})
+                        for value in (10.5, 28.1, 29.0, 19.2, 2, 0, 0, 2)
+                    ]
+                    + [
+                        FakeResponse(200, {"enabled": True, "label": "Buffer"}),
+                        FakeResponse(200, {"value": 37.0}),
+                        FakeResponse(200, {"value": False}),
+                        FakeResponse(200, {"value": 14}),
+                        FakeResponse(200, {"value": True}),
+                        FakeResponse(200, {"enabled": False}),
+                        FakeResponse(200, {"enabled": True, "label": "Legacy HK60"}),
+                        FakeResponse(200, {"enabled": False}),
+                        FakeResponse(200, {"enabled": False}),
+                        FakeResponse(200, {"enabled": False}),
+                    ]
+                )
+                client = SmartGuardApiClient("192.0.2.10", session)
+
+                snapshot = await client.async_read_all("654321", circuit)
+
+                self.assertEqual(snapshot[f"{circuit}_flow_temperature"], 19.2)
+                self.assertEqual(snapshot[f"{circuit}_operating_status"], 2)
+                self.assertEqual(snapshot["condenser_inlet_temperature"], 28.1)
+                self.assertEqual(snapshot["buffer_temperature"], 37.0)
+                self.assertEqual(snapshot["hk60_label"], "Legacy HK60")
+                self.assertNotIn("hk60_flow_temperature", snapshot)
+                self.assertNotIn("hk60_room_target_heating", snapshot)
+                base_url = "http://192.0.2.10/api/v1/1001/654321"
+                self.assertEqual(
+                    [
+                        url
+                        for url in session.urls
+                        if url.startswith(f"{base_url}/1/") and "/datapoints/" in url
+                    ],
+                    [
+                        f"{base_url}/1/{slot}/datapoints/{point}"
+                        for point in (1001, 5003, 5004, 5005, 5009)
+                    ],
+                )
+                self.assertTrue(all(method == "GET" for method, _, _ in session.calls))
+                self.assertFalse(session.responses)
 
     async def test_rejects_unsupported_device(self) -> None:
         session = FakeSession(

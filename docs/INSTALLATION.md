@@ -7,15 +7,17 @@ Update Home Assistant before installing 0.8.0. Earlier supported Core releases
 shipped dependency versions with known vulnerabilities; remaining on the older
 integration does not correct those Core dependencies.
 
-| SmartGuard version | Compatible HA Core | Capability catalogue |
+| SmartGuard version | Compatible HA Core | Circuit setup and controls |
 | --- | --- | --- |
-| 0.8.0 | 2026.11.0 or newer | Read-only HK60 mode discovery |
-| 0.7.2 | 2026.9.0 or newer | Not included |
+| 0.9.0 | 2026.11.0 or newer | Circuit detection during setup and reconfiguration, with HK60 control discovery |
+| 0.8.0 | 2026.11.0 or newer | HK60 setup and read-only HK60 control discovery |
+| 0.7.2 | 2026.9.0 or newer | HK60 setup |
 
 [0.7.2](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/tag/v0.7.2)
 remains the compatible historical release for HA 2026.9/2026.10. Compatibility
 with those versions is not a recommendation to postpone Core security updates.
-See [0.8.0 preparation and publication status](RELEASE_NOTES_0.8.0.md).
+See the [release notes for 0.9.0](RELEASE_NOTES_0.9.0.md) and
+[0.8.0](RELEASE_NOTES_0.8.0.md).
 
 <a id="install-with-hacs"></a>
 
@@ -38,7 +40,7 @@ repositories; do not reinstall HACS or recreate configured entries. See the
 
 ## Choose a heating or cooling circuit
 
-The development version checks HK50, HK60 and HK70 when you enter the gateway
+From **0.9.0**, setup checks HK50, HK60 and HK70 when you enter the gateway
 address. It offers circuits that SmartGuard reports as enabled and that return a
 valid operating status. A circuit in standby can still be selected.
 

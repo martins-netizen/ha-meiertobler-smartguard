@@ -22,7 +22,7 @@ The graphic is an illustrative feature overview, not a live installation screens
   displays of controller settings.
 - **Configured names:** keep short measurement-first names and show circuit/storage
   assignments separately; diagnostic label sensors show the configured labels.
-- **HK50 and HK70 (development):** actual flow temperature, operating status,
+- **HK50 and HK70 (from 0.9.0):** actual flow temperature, operating status,
   selected/effective mode and season for the circuit chosen during setup. These
   sensors are read-only. Mode control and the holiday editor are specific to HK60.
 - **Controller:** outdoor temperature, Smart Grid status and three fault inputs.
@@ -103,9 +103,10 @@ separate Home Assistant configuration; they are not supplied by this integration
 4. Enter the gateway hostname or IP address, without a scheme, port, path or
    credentials. Keep the gateway on a trusted local network.
 
-The development version discovers enabled HK50, HK60 and HK70 circuits with a
+From **0.9.0**, setup discovers enabled HK50, HK60 and HK70 circuits with a
 readable operating status. Confirm the detected circuit or choose one if several
-are offered. See [circuit discovery and reconfiguration](docs/INSTALLATION.md#choose-a-heating-or-cooling-circuit).
+are offered. Existing entries without a circuit setting continue to use HK60.
+See [circuit discovery and reconfiguration](docs/INSTALLATION.md#choose-a-heating-or-cooling-circuit).
 
 For **HA 2026.9 and 2026.10**, use SmartGuard **0.7.2** through HACS. Restart
 HA, then add the integration under **Settings → Devices & services**. The
@@ -181,7 +182,8 @@ for available downloads and the [changelog](CHANGELOG.md) for changes.
 Preparation and publication evidence live in the
 [release checklist](docs/RELEASE_CHECKLIST.md), away from the installation steps.
 
-- Release records: [0.8.0](docs/RELEASE_NOTES_0.8.0.md),
+- Release records: [0.9.0](docs/RELEASE_NOTES_0.9.0.md),
+  [0.8.0](docs/RELEASE_NOTES_0.8.0.md),
   [0.7.2](docs/RELEASE_NOTES_0.7.2.md),
   [0.7.1](docs/RELEASE_NOTES_0.7.1.md),
   [0.7.0](docs/RELEASE_NOTES_0.7.0.md),
@@ -207,6 +209,10 @@ Heizeinsatz-Anzeigen sind keine elektrische Leistungs- oder Energiemessung.
 Ferienbeginn und -ende lassen sich über den geführten HK60-Ferieneditor mit
 ausdrücklicher Bestätigung ändern. Kalender, Dashboards, Anwesenheitssimulation
 und adaptives Vorheizen gehören zur separaten Home-Assistant-Konfiguration.
+
+Ab **0.9.0** erkennt die Einrichtung verfügbare Heizkreise nach Eingabe der
+Gateway-Adresse. HK50 und HK70 bieten lesende Sensoren. Bestehende Einträge
+ohne gespeicherte Auswahl verwenden weiterhin HK60.
 
 Ab **0.8.0** liefert die lesende Aktion
 `meiertobler_smartguard.get_write_capabilities` die vorhandene HK60-Moduswahl,

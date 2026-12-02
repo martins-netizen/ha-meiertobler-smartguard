@@ -97,8 +97,11 @@ On **HA 2026.11 or later**, install **Meier Tobler SmartGuard** under
 **Settings → Marketplace**. Next, open **Connect to SmartGuard** to enter the
 gateway's hostname or IP address. If setup does not open automatically, use
 **Settings → Devices & services → Integrations → Add integration**. From **0.9.0**, select
-**Find circuits**, then confirm the one circuit found or choose among those
-offered. See the [first setup steps](docs/INSTALLATION.md#connect-your-gateway) and
+**Find circuits**. Confirm the only circuit found or choose one from the list.
+A circuit supplies one part of the heating or cooling system. Home Assistant
+shows the names set in SmartGuard (for example, **HK60: Floor heating** or
+**HK50: Radiators**). See the
+[first setup steps](docs/INSTALLATION.md#connect-your-gateway) and
 [what to do if no circuit is found](docs/INSTALLATION.md#choose-a-heating-or-cooling-circuit).
 
 For **HA 2026.9 and 2026.10**, install SmartGuard **0.7.2** through
@@ -116,7 +119,8 @@ continue to use HK60 with their existing entity IDs and settings. See the
 ### Change an existing gateway entry
 
 Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**.
-On the gateway entry, choose the action for what you want to change.
+Find the row for your gateway (**SmartGuard 2.0** by default) and choose an
+action on that row.
 
 | To change | Choose |
 | --- | --- |
@@ -198,23 +202,31 @@ Ferienbeginn und -ende lassen sich über den geführten HK60-Ferieneditor mit
 ausdrücklicher Bestätigung ändern. Kalender, Dashboards, Anwesenheitssimulation
 und adaptives Vorheizen gehören zur separaten Home-Assistant-Konfiguration.
 
+Ein Heiz- oder Kühlkreis versorgt einen Teil deiner Anlage, etwa die
+Fussbodenheizung oder die Heizkörper.
 Ab **0.9.0** zeigt **Kreise suchen** nach Eingabe der Gateway-Adresse die
-verfügbaren Heiz-/Kühlkreise an. Bei einem Treffer **Diesen Kreis übernehmen**
-wählen. Bei mehreren einen auswählen und **Gewählten Kreis übernehmen** wählen.
-Ohne Treffer in SmartGuard prüfen, ob der gewünschte Kreis aktiviert ist, und
-erneut suchen. Bestehende Einträge ohne Auswahl verwenden weiterhin HK60.
+verfügbaren Kreise an. Bei einem Treffer **Diesen Kreis übernehmen** wählen.
+Bei mehreren Treffern einen Kreis aus der Liste auswählen (z. B.
+**HK60: Fussbodenheizung** oder **HK50: Heizkörper**) und
+**Gewählten Kreis übernehmen** wählen. Die Namen in der Liste stammen aus SmartGuard.
+Ohne Treffer in SmartGuard prüfen, ob der gewünschte Kreis aktiviert ist,
+und erneut suchen. Bestehende Einträge ohne Auswahl verwenden weiterhin HK60.
 
 - **Neuinstallation:** Unter **Einstellungen → Marktplatz** «Meier Tobler
   SmartGuard» installieren. Falls die Einrichtung danach nicht erscheint, unter
   **Einstellungen → Geräte & Dienste → Integrationen → Integration hinzufügen**
   «Meier Tobler SmartGuard» wählen.
-- **Adresse oder Kreis ändern:** Einstellungen → Geräte & Dienste → Integrationen
-  → Meier Tobler SmartGuard → Dreipunkt-Menü am Gateway-Eintrag → **Neu konfigurieren**.
-  Für einen Kreiswechsel die Adresse stehen lassen. Für eine reine
-  Adressänderung denselben Kreis wieder auswählen.
-- **HK60-Ferien ändern:** Am selben Gateway-Eintrag das Zahnrad
-  **Konfigurieren** wählen. Beginn und Ende eingeben und **Feriendaten prüfen**
-  wählen. Die Angaben bestätigen und **Ferienzeitraum speichern** wählen.
+
+Für Änderungen an einem bestehenden Eintrag öffne **Einstellungen → Geräte &
+Dienste → Integrationen → Meier Tobler SmartGuard**. Suche auf dieser Seite die
+Zeile **SmartGuard 2.0** (oder die Zeile mit dem Namen, den du dem Eintrag gegeben hast).
+
+- **Adresse oder Kreis ändern.** In dieser Zeile rechts das Dreipunkt-Menü **⋮** öffnen und
+  **Neu konfigurieren** wählen. Für einen Kreiswechsel die Adresse stehen
+  lassen. Für eine reine Adressänderung denselben Kreis wieder auswählen.
+- **HK60-Ferien ändern.** In dieser Zeile das Zahnrad **Konfigurieren** wählen.
+  Beginn und Ende eingeben und **Feriendaten prüfen** wählen. Die Angaben
+  bestätigen und **Ferienzeitraum speichern** wählen.
 
 Ab **0.8.0** liefert die lesende Aktion
 `meiertobler_smartguard.get_write_capabilities` die vorhandene HK60-Moduswahl,

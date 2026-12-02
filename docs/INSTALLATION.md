@@ -45,6 +45,9 @@ Earlier versions use HK60 and finish setup without a circuit choice.
 
 ## Choose a heating or cooling circuit
 
+A circuit supplies one part of your heating or cooling system. Home Assistant
+shows the names configured in SmartGuard.
+
 From **0.9.0**, each SmartGuard entry uses one circuit. Home Assistant looks
 for enabled HK50, HK60 and HK70 circuits with a readable operating status.
 Standby counts as a valid status.
@@ -52,7 +55,7 @@ Standby counts as a valid status.
 | Circuits found | What to do |
 | --- | --- |
 | One | Check the circuit shown and select **Use this circuit**. |
-| Several | Pick one under **Heating or cooling circuit** and select **Use selected circuit**. |
+| Several | Pick one under **Heating or cooling circuit** (e.g. **HK60: Floor heating** or **HK50: Radiators**) and select **Use selected circuit**. |
 | None | Check that the circuit is enabled in SmartGuard, then select **Find circuits** again in Home Assistant. |
 
 HK50 and HK70 provide read-only sensors. HK60 also offers operating-mode
@@ -64,7 +67,8 @@ These steps apply from **0.9.0**. Earlier versions use **Reconfigure** to change
 the gateway address and keep HK60.
 
 1. Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**.
-   On the existing gateway entry, open the three-dot menu and select **Reconfigure**.
+   Find the **SmartGuard 2.0** row (or the name you gave the entry). Open the
+   three-dot menu **⋮** on the right of that row and select **Reconfigure**.
 2. Keep the displayed address if you are changing only the circuit. To change
    the address, enter the new address for the same SmartGuard device. Select
    **Find circuits**.
@@ -154,7 +158,8 @@ Source: [HA 2026.11 repository documentation selection](https://github.com/home-
 ## Enter holiday dates
 
 1. Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**.
-   Select the **Configure** gear on the existing HK60 gateway entry.
+   Find the row for your HK60 gateway (**SmartGuard 2.0** by default) and
+   select its **Configure** gear.
 2. Enter **Holiday start** and **Holiday end**, then select **Review dates**.
 3. Review the previous, requested and intermediate periods. Select
    **Yes, save this exact period for this circuit**, then **Save holiday period**.

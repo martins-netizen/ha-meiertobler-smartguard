@@ -44,7 +44,7 @@
       "heating_circuit": {
         "title": "Heiz- oder Kühlkreis auswählen",
         "submit": "Gewählten Kreis übernehmen",
-        "description": "Mehrere Kreise wurden erkannt. Wähle einen für diesen SmartGuard-Eintrag aus.",
+        "description": "Wähle, welchen Teil deiner Heiz- oder Kühlanlage du in Home Assistant verwenden möchtest (z. B. «HK60: Fussbodenheizung» oder «HK50: Heizkörper»). Die Namen stammen aus SmartGuard. Ohne Namen siehst du nur die Kennung.",
         "data": {
           "heating_circuit": "Heiz-/Kühlkreis"
         }
@@ -60,7 +60,7 @@
       "heating_circuit_unavailable": "Home Assistant kann den gewählten Kreis gerade nicht auslesen. Prüfe in SmartGuard, ob der Kreis aktiviert ist, und versuch es erneut."
     },
     "abort": {
-      "already_configured": "Für dieses SmartGuard-Gerät gibt es bereits einen Eintrag. Wähle im Menü des Eintrags «Neu konfigurieren», um Adresse oder Kreis zu ändern.",
+      "already_configured": "Für dieses SmartGuard-Gerät gibt es bereits einen Eintrag. Öffne **Einstellungen → Geräte & Dienste → Integrationen → Meier Tobler SmartGuard**. Wähle in der Zeile **SmartGuard 2.0** (oder in der Zeile mit deinem eigenen Eintragsnamen) rechts **⋮ → Neu konfigurieren**.",
       "wrong_device": "Ein anderes SmartGuard-Gerät hat geantwortet. Gib die Adresse des Geräts ein, das zu diesem Eintrag gehört.",
       "reconfigure_successful": "SmartGuard wurde erfolgreich neu konfiguriert.",
       "gateway_changed": "Unter dieser Adresse antwortet jetzt ein anderes SmartGuard-Gerät. Starten Sie die Einrichtung erneut."

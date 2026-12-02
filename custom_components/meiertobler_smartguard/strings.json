@@ -44,7 +44,7 @@
       "heating_circuit": {
         "title": "Choose a heating or cooling circuit",
         "submit": "Use selected circuit",
-        "description": "Several circuits were detected. Choose one for this SmartGuard entry.",
+        "description": "Choose the part of the heating or cooling system to use in Home Assistant (e.g. “HK60: Floor heating” or “HK50: Radiators”). SmartGuard supplies the names. A circuit without a name appears by its code alone.",
         "data": {
           "heating_circuit": "Heating or cooling circuit"
         }
@@ -60,7 +60,7 @@
       "heating_circuit_unavailable": "Home Assistant cannot read the selected circuit right now. Check that it is enabled in SmartGuard and try again."
     },
     "abort": {
-      "already_configured": "This SmartGuard device already has an entry. Open the entry menu and choose Reconfigure to change its address or circuit.",
+      "already_configured": "This SmartGuard device already has an entry. Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**. In the row named **SmartGuard 2.0** (or the name you gave the entry), choose **⋮ → Reconfigure**.",
       "wrong_device": "A different SmartGuard device answered. Enter the address of the device assigned to this entry.",
       "reconfigure_successful": "SmartGuard was reconfigured successfully.",
       "gateway_changed": "A different SmartGuard device now answers at this address. Start the configuration again."

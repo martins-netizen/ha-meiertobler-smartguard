@@ -8,6 +8,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -21,6 +22,12 @@ else:
     from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 
 DESCRIPTIONS = (
+    BinarySensorEntityDescription(
+        key="buffer_heater_manual",
+        translation_key="buffer_heater_manual",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:radiator",
+    ),
     *(
         BinarySensorEntityDescription(
             key=key,

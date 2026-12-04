@@ -193,6 +193,9 @@
       "controller_outdoor_temperature": {
         "name": "Aussentemperaturfühler"
       },
+      "controller_heat_pump_profile": {
+        "name": "Wärmepumpenprofil-ID"
+      },
       "controller_smart_grid_status": {
         "name": "Smart-Grid-Status",
         "state": {
@@ -232,6 +235,21 @@
       },
       "hk60_minimum_flow_reduced": {
         "name": "Min. Vorlauf reduziert{module_suffix}"
+      },
+      "hk60_maximum_flow_heating": {
+        "name": "Max. Vorlauf Heizen{module_suffix}"
+      },
+      "hk60_silent_cooling_flow_temperature": {
+        "name": "Vorlauf stilles Kühlen{module_suffix}"
+      },
+      "hk60_dynamic_cooling_flow_at_25": {
+        "name": "Kühlvorlauf bei 25 °C{module_suffix}"
+      },
+      "hk60_dynamic_cooling_flow_at_30": {
+        "name": "Kühlvorlauf bei 30 °C{module_suffix}"
+      },
+      "hk60_dynamic_cooling_minimum_flow": {
+        "name": "Min. dyn. Kühlvorlauf{module_suffix}"
       },
       "hk60_holiday_start": {
         "name": "Ferienbeginn{module_suffix}"
@@ -332,6 +350,9 @@
       }
     },
     "binary_sensor": {
+      "buffer_heater_manual": {
+        "name": "{module_prefix}Heizeinsatz manuell angefordert"
+      },
       "buffer_heater_status": {
         "name": "{module_prefix}Heizeinsatz Anzeige"
       },

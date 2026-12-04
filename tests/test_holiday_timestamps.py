@@ -40,7 +40,7 @@ async def test_two_exact_gets_share_hk60_config_and_do_not_read_adjustment() -> 
     session = RoutedSession()
     data = await SmartGuardApiClient(TEST_HOST, session).async_read_all("654321")
     paths = [call[1].split("654321", 1)[1] for call in session.calls]
-    assert len(paths) == 44
+    assert len(paths) == 51
     assert paths.count("/1/2/config") == 1
     for key, point in POINTS.items():
         assert paths.count(f"/1/2/datapoints/{point}") == 1

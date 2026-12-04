@@ -152,6 +152,11 @@ OPTIONAL_SENSOR_DESCRIPTIONS: tuple[SmartGuardSensorEntityDescription, ...] = (
             "hk60_design_flow_temperature",
             "hk60_minimum_flow_normal",
             "hk60_minimum_flow_reduced",
+            "hk60_maximum_flow_heating",
+            "hk60_silent_cooling_flow_temperature",
+            "hk60_dynamic_cooling_flow_at_25",
+            "hk60_dynamic_cooling_flow_at_30",
+            "hk60_dynamic_cooling_minimum_flow",
         )
     ),
     *(
@@ -219,6 +224,12 @@ OPTIONAL_SENSOR_DESCRIPTIONS: tuple[SmartGuardSensorEntityDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         suggested_display_precision=2,
+    ),
+    SmartGuardSensorEntityDescription(
+        key="controller_heat_pump_profile",
+        translation_key="controller_heat_pump_profile",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        icon="mdi:heat-pump-outline",
     ),
     SmartGuardSensorEntityDescription(
         key="controller_smart_grid_status",

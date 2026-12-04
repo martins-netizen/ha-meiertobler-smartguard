@@ -5,6 +5,17 @@ uses stable semantic versions for release candidates and published releases.
 
 ## [Unreleased]
 
+### Added
+
+- Read five optional HK60 controller settings for maximum heating flow and
+  silent and dynamic cooling flow temperatures.
+- Add read-only diagnostics for the manual heating-buffer heater request
+  and the heat-pump subsystem identification. Report SmartGuard firmware and
+  hardware versions on the Home Assistant device page, and include the
+  parameter version in diagnostics.
+
+### Changed
+
 - Require the Release Gate to check the pinned current HA Core against the
   latest stable release before packaging. Retain the separate minimum-version
   suite and refresh the current test baseline to HA Core 2026.12.0.

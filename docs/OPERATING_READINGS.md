@@ -69,10 +69,18 @@ unsupported readings and missing labels reduce them. See the
 [0.6.0 notes](RELEASE_NOTES_0.6.0.md) for publication status. The 0.5.0 counts
 above remain its historical record.
 
-Versions from 0.7.0 also include four heating-curve diagnostics and two
-holiday timestamps: up to **45 supported entities and 44 GET requests** per
-refresh. See the [technical reference](TECHNICAL_REFERENCE.md#core-readings)
-for the complete count and version-specific counter defaults.
+With HK60 selected, 0.9.0 supports up to **45 entities and 44 GET requests**
+per refresh. See the [technical reference](TECHNICAL_REFERENCE.md#core-readings)
+for the development request budget and version-specific counter defaults.
+
+## Heat-pump subsystem identification
+
+The development version reads the optional diagnostic **Heat pump profile ID**
+from the controller's `/datapoints/1101` endpoint. This non-negative integer
+identifies the SmartGuard subsystem assigned to the heat pump. Use it to find
+the corresponding manufacturer datapoint table. Availability of particular
+heat-pump readings depends on the installed profile and gateway firmware.
+This diagnostic uses the existing controller configuration check.
 
 ## Verified scope and limits
 
@@ -87,8 +95,8 @@ without additional I/O. Installation and UI verification remain separate steps.
 The same inventory did not provide a valid HK60 return temperature, rejected
 the controller operating-mode endpoint, and returned an EVU-status Boolean
 instead of the documented integer. Those three datapoints are not added here.
-Other heating-curve/offset values and the heat-pump subsystem identification
-also remain outside this eight-entity change.
+The original 0.5.0 change also excluded heating-curve and offset settings and
+the heat-pump subsystem identification.
 
 The manufacturer marks the room targets as writable, but this change exposes
 them as sensors only. It performs no write-capability test. Changing room

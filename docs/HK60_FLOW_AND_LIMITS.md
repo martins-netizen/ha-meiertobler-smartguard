@@ -25,6 +25,18 @@ All paths are relative to `/api/v1/1001/<serial_number>/1/2/datapoints/`.
 | Cooling on damping duration | `5278` | h | 1–48; UI input bounds |
 | Cooling off damping duration | `5279` | h | 1–48; UI input bounds |
 
+The development version also reads these optional flow temperature settings.
+The ranges come from page 20 of the manufacturer's
+[network and data-access documentation](https://dokumente.meiertobler.ch/files/product-assets/90355/lvxlo.pdf).
+
+| Setting | Datapoint | Unit | Documented range |
+| --- | --- | --- | --- |
+| Maximum heating flow temperature | `5224` | °C | 20–90 |
+| Silent cooling flow temperature | `5252` | °C | 15–25 |
+| Dynamic cooling flow temperature at 25 °C | `5256` | °C | 5–25 |
+| Dynamic cooling flow temperature at 30 °C | `5257` | °C | 5–25 |
+| Minimum dynamic cooling flow temperature | `5258` | °C | 5–25 |
+
 The **current flow target** is the controller's reported requested flow
 temperature. Compare it with the existing actual flow temperature (`1001`),
 for example in a Home Assistant history graph. It is distinct from the room
@@ -41,19 +53,20 @@ account for startup, operating status, hot-water production and defrost before
 turning a sustained deviation into an operational warning. This release exposes
 the measurements; it does not install a fault-monitoring automation.
 
-The other nine values are **reported controller parameters**, not measured
-room/outdoor temperatures or elapsed heating/cooling time. They have no
-measurement or total-increasing state class. Damping values use hours and
-the duration device class; they are not operating-hour counters. This guide
-does not infer the controller's exact threshold/timer algorithm from their names.
+The design temperature, thresholds, damping and flow temperature settings
+are **reported controller parameters**. Their entities have no measurement
+or total-increasing state class. Damping values use hours and the duration
+device class. The maximum heating flow setting provides context when comparing
+the current requested and actual flow temperatures. The four cooling settings
+describe configured targets and limits.
 
 ## Discovery, failures and request budget
 
-HK60 must return the actual boolean `enabled: true` at `/1/2/config` before
-these optional values are queried. That check is shared with the existing
-room-target sensors. The original eight core values remain unchanged.
+Select HK60 and ensure the module reports boolean `enabled: true` at
+`/1/2/config` to read these optional values. The flow settings and room-target
+sensors share this check.
 
-Each new entity is discovered after its first valid numeric reading. Missing,
+Each optional entity is discovered after its first valid numeric reading. Missing,
 malformed, unsupported or out-of-range values affect only that reading;
 existing entities become unavailable instead of receiving invented defaults.
 Later polls can discover or recover them without a new config entry.
@@ -70,9 +83,10 @@ version can provide **26 numeric/enum sensors, six binary sensors and one
 HK60 mode select**, plus up to six diagnostic label sensors (39 entities in
 total). Unsupported readings or missing labels can reduce that count.
 
-These are historical 0.6.0 totals. Versions from 0.7.0 also include
-heating-curve and holiday readings, for up to **45 supported entities and
-44 GET requests** per refresh. See the [technical reference](TECHNICAL_REFERENCE.md).
+These are historical 0.6.0 totals. With HK60 selected, 0.9.0 supports up to
+**45 entities and 44 GET requests** per refresh. The five additional flow
+settings in development add five GETs to the HK60 refresh. See the
+[technical reference](TECHNICAL_REFERENCE.md) for the full development budget.
 
 ## Configured module names
 
@@ -148,6 +162,10 @@ The manufacturer's published heating-circuit table did not establish the
 current flow-target ID; this mapping comes from the UI and the successful
 GETs. The two broad temperature guards above are not claimed as manufacturer
 operating limits. Threshold/damping bounds come from the UI inputs.
+
+A separate read-only check returned valid values for all five additional
+flow settings on one enabled HK60 circuit. Device support can vary by
+gateway firmware and configuration.
 
 Automated tests use synthetic values to cover exact GET paths, shared config,
 range/type rejection, independent failures/recovery, late discovery, native

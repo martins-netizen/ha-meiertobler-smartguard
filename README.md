@@ -17,9 +17,8 @@ The graphic is an illustrative feature overview, not a live installation screens
 
 - **Heat pump:** source inlet and condenser inlet/outlet temperatures.
 - **HK60:** actual and requested flow temperature, operating status,
-  selected/effective mode and season. Optional room targets, outdoor
-  thresholds, design outdoor temperature and damping durations are read-only
-  displays of controller settings.
+  selected/effective mode and season, plus read-only room targets, outdoor
+  thresholds, design outdoor temperature and damping durations.
 - **Configured names:** keep short measurement-first names and show circuit/storage
   assignments separately; diagnostic label sensors show the configured labels.
 - **HK50 and HK70 (from 0.9.0):** actual flow temperature, operating status,
@@ -37,11 +36,15 @@ The graphic is an illustrative feature overview, not a live installation screens
   gateway reconfiguration, actionable configuration repairs and redacted
   diagnostics.
 
+The development branch adds five optional HK60 heating and cooling flow settings,
+the heat-pump profile ID and the manual heating-buffer heater request. It also
+shows firmware and hardware versions on the SmartGuard device page when available.
+
 With HK60 selected and every supported module and reading available, the
-integration supports **32 numeric/enum/timestamp sensors, six diagnostic label
-sensors, six binary sensors and one mode select** (45 entities). This is the
-supported maximum; module availability and saved entity activation determine
-what you see.
+development version supports **38 numeric/enum/timestamp sensors, six
+diagnostic label sensors, seven binary sensors and one mode select**
+(52 entities). Module availability and saved entity activation determine what
+you see.
 
 Heater indicators and heat requests report gateway status; they do not measure
 electrical power or energy. This integration adds no heater controls or editable

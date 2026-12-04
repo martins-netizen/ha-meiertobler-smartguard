@@ -79,6 +79,10 @@ class SmartGuardEntity(CoordinatorEntity[SmartGuardCoordinator]):
             name=MODEL,
             serial_number=identity.serial_number,
         )
+        if runtime.versions.hardware is not None:
+            self._attr_device_info["hw_version"] = runtime.versions.hardware
+        if runtime.versions.firmware is not None:
+            self._attr_device_info["sw_version"] = runtime.versions.firmware
 
     def _update_module_name(self) -> None:
         """Use local configured labels while retaining translated fallbacks."""

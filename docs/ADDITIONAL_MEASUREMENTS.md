@@ -36,6 +36,19 @@ The heater indicators are the statuses reported by SmartGuard. They do not
 measure the physical ASKOHEAT devices' electrical power or energy consumption.
 This extension adds no heater controls or setpoint changes.
 
+## Manual heating-buffer heater setting
+
+The development version displays the manual heating-buffer heater setting at
+`/2/1/datapoints/3106` as the read-only binary diagnostic **Manual heater
+request**. SmartGuard returns a Boolean, including a valid `false`. The entity
+uses the existing heating-buffer configuration check and appears after its
+first valid response.
+
+Use the heater indicator (`3191`) for the separately reported heater status
+and `1004` for the heating-request contact. The 0.4.0 verification below covers
+the original storage measurements. A later GET confirmed the manual setting
+on one installation.
+
 <a id="default-activation-in-the-next-release"></a>
 
 ## Counter activation by version

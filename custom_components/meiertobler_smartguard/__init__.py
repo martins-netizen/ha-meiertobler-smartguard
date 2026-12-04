@@ -90,7 +90,8 @@ async def async_setup_entry(
     )
     await coordinator.async_config_entry_first_refresh()
 
-    entry.runtime_data = SmartGuardRuntimeData(client, coordinator, identity)
+    versions = await client.async_get_versions()
+    entry.runtime_data = SmartGuardRuntimeData(client, coordinator, identity, versions)
     await hass.config_entries.async_forward_entry_setups(
         entry,
         [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SELECT],

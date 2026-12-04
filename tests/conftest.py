@@ -7,7 +7,10 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.meiertobler_smartguard.api import SmartGuardIdentity
+from custom_components.meiertobler_smartguard.api import (
+    SmartGuardIdentity,
+    SmartGuardVersions,
+)
 from custom_components.meiertobler_smartguard.const import CONF_HOST, DOMAIN, MODEL
 from tests.ha_helpers import MockConfigEntry
 
@@ -19,6 +22,7 @@ TEST_IDENTITY = SmartGuardIdentity(
     serial_number=TEST_SERIAL_NUMBER,
     device_type="1001",
 )
+TEST_VERSIONS = SmartGuardVersions(hardware="2.0.1", firmware="3.1.2", parameters="4.2.0")
 TEST_SNAPSHOT = {
     "source_inlet_temperature": 12.5,
     "condenser_inlet_temperature": 26.5,
@@ -66,6 +70,11 @@ def mock_api() -> dict[str, AsyncMock]:
         ) as get_identity,
         patch(
             "custom_components.meiertobler_smartguard.api."
+            "SmartGuardApiClient.async_get_versions",
+            new=AsyncMock(return_value=TEST_VERSIONS),
+        ) as get_versions,
+        patch(
+            "custom_components.meiertobler_smartguard.api."
             "SmartGuardApiClient.async_read_all",
             new=AsyncMock(return_value=TEST_SNAPSHOT.copy()),
         ) as read_all,
@@ -77,6 +86,7 @@ def mock_api() -> dict[str, AsyncMock]:
     ):
         yield {
             "get_identity": get_identity,
+            "get_versions": get_versions,
             "read_all": read_all,
             "set_mode": set_mode,
         }

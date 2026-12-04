@@ -38,6 +38,13 @@ EXTRA_VALUES = {
     "controller_priority1_fault": True,
     "controller_priority2_fault": False,
     "buffer_heating_request": False,
+    "buffer_heater_manual": True,
+    "controller_heat_pump_profile": 1020,
+    "hk60_maximum_flow_heating": 46.5,
+    "hk60_silent_cooling_flow_temperature": 19.5,
+    "hk60_dynamic_cooling_flow_at_25": 18.0,
+    "hk60_dynamic_cooling_flow_at_30": 17.0,
+    "hk60_dynamic_cooling_minimum_flow": 16.0,
     "hk60_flow_target_temperature": 34.75,
     "hk60_design_outdoor_temperature": -12.0,
     "hk60_heating_on_temperature": 16.0,
@@ -56,10 +63,32 @@ EXTRA_VALUES = {
     "hk60_holiday_end": 1893585600,
 }
 
+HK60_TEMPERATURE_SETTINGS = (
+    "hk60_maximum_flow_heating",
+    "hk60_silent_cooling_flow_temperature",
+    "hk60_dynamic_cooling_flow_at_25",
+    "hk60_dynamic_cooling_flow_at_30",
+    "hk60_dynamic_cooling_minimum_flow",
+)
+
 
 def _core_responses() -> list[FakeResponse]:
     return [
         FakeResponse(200, {"value": TEST_SNAPSHOT[point.key]}) for point in DATA_POINTS
+    ]
+
+
+def _buffer_responses(*, missing_temperature: bool = False) -> list[FakeResponse]:
+    """Build one enabled buffer module response without depending on point order."""
+    return [
+        FakeResponse(200, {"enabled": True}),
+        *(
+            FakeResponse(503, None)
+            if missing_temperature and point.key == "buffer_temperature"
+            else FakeResponse(200, {"value": EXTRA_VALUES[point.key]})
+            for point in OPTIONAL_DATA_POINTS
+            if point.subsystem_path == (2, 1)
+        ),
     ]
 
 
@@ -80,6 +109,8 @@ async def test_enabled_optional_modules_use_documented_read_only_paths() -> None
 
     assert snapshot == {**TEST_SNAPSHOT, **EXTRA_VALUES, **{key: "Private label" for key in MODULE_LABEL_KEYS.values()}}
     assert snapshot["buffer_heater_status"] is False
+    assert snapshot["buffer_heater_manual"] is True
+    assert type(snapshot["controller_heat_pump_profile"]) is int
     assert type(snapshot["buffer_heater_operating_hours"]) is int
     assert all(method == "GET" for method, _, _ in session.calls)
     assert {url.split("/654321/", 1)[1] for url in session.urls[8:]} == {
@@ -88,6 +119,7 @@ async def test_enabled_optional_modules_use_documented_read_only_paths() -> None
         "2/1/datapoints/3191",
         "2/1/datapoints/3192",
         "2/1/datapoints/1004",
+        "2/1/datapoints/3106",
         "3/1/config",
         "3/1/datapoints/1001",
         "3/1/datapoints/4191",
@@ -110,11 +142,17 @@ async def test_enabled_optional_modules_use_documented_read_only_paths() -> None
         "1/2/datapoints/5071",
         "1/2/datapoints/5222",
         "1/2/datapoints/5223",
+        "1/2/datapoints/5224",
         "1/2/datapoints/5225",
         "1/2/datapoints/5226",
         "1/2/datapoints/5227",
+        "1/2/datapoints/5252",
+        "1/2/datapoints/5256",
+        "1/2/datapoints/5257",
+        "1/2/datapoints/5258",
         "config",
         "datapoints/1115",
+        "datapoints/1101",
         "datapoints/2703",
         "datapoints/1004",
         "datapoints/1005",
@@ -145,16 +183,16 @@ async def test_missing_and_transient_optional_modules_retry_on_next_update() -> 
         + [FakeResponse(404, None), TimeoutError()]
         + [FakeResponse(200, {"enabled": False}) for _ in range(4)]
         + _core_responses()
-        + [FakeResponse(200, {"enabled": True})]
-        + [FakeResponse(200, {"value": value}) for value in (30.0, False, 0, False)]
+        + _buffer_responses()
         + [FakeResponse(200, {"enabled": False}) for _ in range(5)]
     )
     client = SmartGuardApiClient("192.0.2.10", session)
 
     assert await client.async_read_all("654321") == TEST_SNAPSHOT
     updated = await client.async_read_all("654321")
-    assert updated["buffer_temperature"] == 30.0
+    assert updated["buffer_temperature"] == EXTRA_VALUES["buffer_temperature"]
     assert updated["buffer_heater_status"] is False
+    assert updated["buffer_heater_manual"] is True
     assert updated["buffer_heater_operating_hours"] == 0
 
 
@@ -163,11 +201,7 @@ async def test_one_missing_optional_value_does_not_hide_other_readings() -> None
     session = FakeSession(
         [
             *_core_responses(),
-            FakeResponse(200, {"enabled": True}),
-            FakeResponse(503, None),
-            FakeResponse(200, {"value": False}),
-            FakeResponse(200, {"value": 0}),
-            FakeResponse(200, {"value": False}),
+            *_buffer_responses(missing_temperature=True),
             *[FakeResponse(200, {"enabled": False}) for _ in range(5)],
         ]
     )
@@ -179,6 +213,7 @@ async def test_one_missing_optional_value_does_not_hide_other_readings() -> None
         "buffer_heater_status": False,
         "buffer_heater_operating_hours": 0,
         "buffer_heating_request": False,
+        "buffer_heater_manual": True,
     }
 
 
@@ -200,6 +235,15 @@ async def test_one_missing_optional_value_does_not_hide_other_readings() -> None
         ("buffer_heater_operating_hours", 0.5),
         ("dhw_heater_operating_hours", False),
         ("dhw_heater_operating_hours", 2**31),
+        ("hk60_maximum_flow_heating", 90.1),
+        ("hk60_silent_cooling_flow_temperature", 14.9),
+        ("hk60_dynamic_cooling_flow_at_25", 25.1),
+        ("hk60_dynamic_cooling_flow_at_30", float("nan")),
+        ("hk60_dynamic_cooling_minimum_flow", "10"),
+        ("controller_heat_pump_profile", 1020.0),
+        ("controller_heat_pump_profile", "1020"),
+        ("controller_heat_pump_profile", True),
+        ("buffer_heater_manual", 1),
     ],
 )
 async def test_invalid_optional_values_are_rejected(key: str, value: object) -> None:
@@ -220,6 +264,12 @@ async def test_invalid_optional_values_are_rejected(key: str, value: object) -> 
         ("buffer_heater_operating_hours", 0),
         ("dhw_heater_operating_hours", 2**31 - 1),
         ("buffer_heater_status", False),
+        ("buffer_heater_manual", False),
+        ("hk60_maximum_flow_heating", 90),
+        ("hk60_silent_cooling_flow_temperature", 15),
+        ("hk60_dynamic_cooling_flow_at_25", 25),
+        ("hk60_dynamic_cooling_flow_at_30", 5),
+        ("hk60_dynamic_cooling_minimum_flow", 5),
     ],
 )
 async def test_documented_boundary_values_remain_valid(key: str, value: object) -> None:
@@ -266,6 +316,20 @@ async def test_optional_entities_appear_recover_and_unload(
     coordinator = config_entry.runtime_data.coordinator
     assert hass.states.get(ids["buffer_heater_status"]).state == "off"
     assert hass.states.get(ids["dhw_heater_status"]).state == "on"
+    assert hass.states.get(ids["buffer_heater_manual"]).state == "on"
+    assert registry.async_get(ids["buffer_heater_manual"]).entity_category.value == "diagnostic"
+    profile = hass.states.get(ids["controller_heat_pump_profile"])
+    assert profile.state == str(EXTRA_VALUES["controller_heat_pump_profile"])
+    assert "unit_of_measurement" not in profile.attributes
+    assert "state_class" not in profile.attributes
+    assert registry.async_get(ids["controller_heat_pump_profile"]).entity_category.value == "diagnostic"
+    for key in HK60_TEMPERATURE_SETTINGS:
+        state = hass.states.get(ids[key])
+        assert float(state.state) == EXTRA_VALUES[key]
+        assert state.attributes["device_class"] == "temperature"
+        assert state.attributes["unit_of_measurement"] == "°C"
+        assert "state_class" not in state.attributes
+        assert registry.async_get(ids[key]).entity_category.value == "diagnostic"
     hours = hass.states.get(ids["buffer_heater_operating_hours"])
     assert hours.state == "0"
     assert hours.attributes["unit_of_measurement"] == "h"
@@ -286,7 +350,7 @@ async def test_optional_entities_appear_recover_and_unload(
             entity.config_entry_id == config_entry.entry_id
             for entity in registry.entities.values()
         )
-        == 39
+        == 46
     )
     mock_api["set_mode"].assert_not_awaited()
 

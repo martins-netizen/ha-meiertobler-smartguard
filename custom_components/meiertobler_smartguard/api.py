@@ -38,6 +38,9 @@ _HOSTNAME_RE: Final = re.compile(
     r"(?=^.{1,253}$)(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)*"
     r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.?$"
 )
+_VERSION_RE: Final = re.compile(
+    r"(?=.{1,64}$)[vV]?[0-9]+(?:\.[0-9]+)+(?:[-+][A-Za-z0-9.+-]+)?"
+)
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -88,6 +91,22 @@ class SmartGuardIdentity:
     global_device_id: str
     serial_number: str
     device_type: str
+
+
+@dataclass(frozen=True, slots=True)
+class SmartGuardVersions:
+    """Optional version information from the gateway."""
+
+    hardware: str | None = None
+    firmware: str | None = None
+    parameters: str | None = None
+
+
+def _version(value: object) -> str | None:
+    """Accept version strings without including arbitrary gateway text."""
+    if isinstance(value, str) and _VERSION_RE.fullmatch(value):
+        return value
+    return None
 
 
 def normalize_host(value: str) -> str:
@@ -141,6 +160,19 @@ class SmartGuardApiClient:
             global_device_id=global_device_id,
             serial_number=serial_number,
             device_type=device_type,
+        )
+
+    async def async_get_versions(self) -> SmartGuardVersions:
+        """Read documented version fields without requiring gateway support."""
+        try:
+            payload = await self._async_get_json("/api/v1/system/device/versions")
+        except SmartGuardError:
+            _LOGGER.debug("Optional SmartGuard device versions unavailable")
+            return SmartGuardVersions()
+        return SmartGuardVersions(
+            hardware=_version(payload.get("hardware")),
+            firmware=_version(payload.get("firmware")),
+            parameters=_version(payload.get("parameters")),
         )
 
     async def async_discover_heating_circuits(
@@ -250,7 +282,7 @@ class SmartGuardApiClient:
                 raise SmartGuardInvalidResponseError("invalid boolean value")
             return value
         numeric: float | int
-        if datapoint.kind in ("enum", "counter", "timestamp"):
+        if datapoint.kind in ("enum", "counter", "integer", "timestamp"):
             if isinstance(value, bool) or not isinstance(value, int):
                 raise SmartGuardInvalidResponseError("invalid integer value")
             numeric = value

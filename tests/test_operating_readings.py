@@ -81,7 +81,7 @@ async def test_eight_new_readings_use_exact_get_paths_and_shared_module_config()
     snapshot = await SmartGuardApiClient(TEST_HOST, session).async_read_all("654321")
 
     assert all(snapshot[key] == EXTRA_VALUES[key] for key in NEW_PATHS)
-    assert len(session.calls) == 44
+    assert len(session.calls) == 51
     assert all(method == "GET" for method, _, _ in session.calls)
     paths = [urlsplit(url).path for url in session.urls]
     for suffix in NEW_PATHS.values():
@@ -91,7 +91,7 @@ async def test_eight_new_readings_use_exact_get_paths_and_shared_module_config()
     assert not any(
         path.endswith(suffix)
         for path in paths
-        for suffix in ("/1106", "/2053", "/1002", "/3106")
+        for suffix in ("/1106", "/2053", "/1002")
     )
     assert snapshot["controller_smart_grid_status"] == 0
     assert snapshot["controller_generator_fault"] is False
@@ -209,7 +209,7 @@ async def test_native_operating_entities_have_correct_units_semantics_and_recove
     config_entry: MockConfigEntry,
     mock_api: dict[str, AsyncMock],
 ) -> None:
-    """Expose 26 sensors, six binary sensors and the single existing mode select."""
+    """Expose the available readings and the existing mode select."""
     snapshot = {**TEST_SNAPSHOT, **EXTRA_VALUES}
     mock_api["read_all"].return_value = snapshot
     assert await hass.config_entries.async_setup(config_entry.entry_id)
@@ -256,9 +256,9 @@ async def test_native_operating_entities_have_correct_units_semantics_and_recove
         for e in registry.entities.values()
         if e.config_entry_id == config_entry.entry_id
     ]
-    assert len(entries) == 39
-    assert sum(e.domain == "sensor" for e in entries) == 32
-    assert sum(e.domain == "binary_sensor" for e in entries) == 6
+    assert len(entries) == 46
+    assert sum(e.domain == "sensor" for e in entries) == 38
+    assert sum(e.domain == "binary_sensor" for e in entries) == 7
     assert sum(e.domain == "select" for e in entries) == 1
 
     # A partial or complete outage must never produce a healthy fault default.
@@ -298,7 +298,7 @@ async def test_native_operating_entities_have_correct_units_semantics_and_recove
                 if e.config_entry_id == config_entry.entry_id
             ]
         )
-        == 39
+        == 46
     )
 
     # Diagnostics include only validated values and do no additional I/O.

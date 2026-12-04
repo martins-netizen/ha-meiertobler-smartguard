@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from homeassistant.config_entries import ConfigEntry
 
-from .api import SmartGuardApiClient, SmartGuardIdentity
+from .api import SmartGuardApiClient, SmartGuardIdentity, SmartGuardVersions
 from .coordinator import SmartGuardCoordinator
 
 
@@ -17,6 +17,7 @@ class SmartGuardRuntimeData:
     client: SmartGuardApiClient
     coordinator: SmartGuardCoordinator
     identity: SmartGuardIdentity
+    versions: SmartGuardVersions = field(default_factory=SmartGuardVersions)
 
     def entity_unique_id(self, key: str) -> str:
         """Return the registry identifier for this gateway and entity key."""

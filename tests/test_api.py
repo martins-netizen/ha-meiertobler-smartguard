@@ -15,6 +15,7 @@ from custom_components.meiertobler_smartguard.api import (
     SmartGuardInvalidResponseError,
     SmartGuardTimeoutError,
     SmartGuardUnsupportedDeviceError,
+    SmartGuardVersions,
     SmartGuardWriteVerificationError,
     normalize_host,
 )
@@ -95,6 +96,48 @@ class NormalizeHostTests(unittest.TestCase):
 
 class ApiClientTests(unittest.IsolatedAsyncioTestCase):
     """Test response validation and verified endpoint construction."""
+
+    async def test_reads_documented_device_versions(self) -> None:
+        session = FakeSession(
+            [
+                FakeResponse(
+                    200,
+                    {
+                        "hardware": "2.0.1",
+                        "firmware": "V3.1.2-rc.1+test",
+                        "parameters": "4.2",
+                        "serialNumber": "unused-metadata",
+                    },
+                )
+            ]
+        )
+        versions = await SmartGuardApiClient("192.0.2.10", session).async_get_versions()
+        self.assertEqual(versions, SmartGuardVersions("2.0.1", "V3.1.2-rc.1+test", "4.2"))
+        self.assertEqual(
+            [(method, url) for method, url, _ in session.calls],
+            [("GET", "http://192.0.2.10/api/v1/system/device/versions")],
+        )
+
+    async def test_invalid_version_fields_do_not_hide_valid_versions(self) -> None:
+        for invalid in (None, True, 123, "", "not a version", "2.0\n", "2." + "0" * 63):
+            with self.subTest(invalid=invalid):
+                session = FakeSession(
+                    [FakeResponse(200, {"hardware": invalid, "firmware": "3.1.2"})]
+                )
+                versions = await SmartGuardApiClient(
+                    "192.0.2.10", session
+                ).async_get_versions()
+                self.assertEqual(versions, SmartGuardVersions(firmware="3.1.2"))
+
+    async def test_missing_or_unavailable_version_endpoint_is_optional(self) -> None:
+        for response in (FakeResponse(404, None), FakeResponse(200, []), TimeoutError()):
+            with self.subTest(response=response):
+                session = FakeSession([response])
+                versions = await SmartGuardApiClient(
+                    "192.0.2.10", session
+                ).async_get_versions()
+                self.assertEqual(versions, SmartGuardVersions())
+                self.assertEqual(len(session.calls), 1)
 
     async def test_identity_and_all_datapoints(self) -> None:
         identity = {
@@ -177,6 +220,7 @@ class ApiClientTests(unittest.IsolatedAsyncioTestCase):
                         FakeResponse(200, {"enabled": True, "label": "Buffer"}),
                         FakeResponse(200, {"value": 37.0}),
                         FakeResponse(200, {"value": False}),
+                        FakeResponse(200, {"value": False}),
                         FakeResponse(200, {"value": 14}),
                         FakeResponse(200, {"value": True}),
                         FakeResponse(200, {"enabled": False}),
@@ -194,9 +238,12 @@ class ApiClientTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(snapshot[f"{circuit}_operating_status"], 2)
                 self.assertEqual(snapshot["condenser_inlet_temperature"], 28.1)
                 self.assertEqual(snapshot["buffer_temperature"], 37.0)
+                self.assertIs(snapshot["buffer_heater_manual"], False)
+                self.assertEqual(snapshot["buffer_heater_operating_hours"], 14)
                 self.assertEqual(snapshot["hk60_label"], "Legacy HK60")
                 self.assertNotIn("hk60_flow_temperature", snapshot)
                 self.assertNotIn("hk60_room_target_heating", snapshot)
+                self.assertNotIn("hk60_maximum_flow_heating", snapshot)
                 base_url = "http://192.0.2.10/api/v1/1001/654321"
                 self.assertEqual(
                     [

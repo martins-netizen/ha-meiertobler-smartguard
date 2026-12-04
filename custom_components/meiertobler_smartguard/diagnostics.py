@@ -34,6 +34,7 @@ async def async_get_config_entry_diagnostics(
             asdict(runtime_data.identity),
             _IDENTITY_KEYS_TO_REDACT,
         ),
+        "versions": asdict(runtime_data.versions),
         "coordinator": {
             "last_update_success": runtime_data.coordinator.last_update_success,
             "data": async_redact_data(

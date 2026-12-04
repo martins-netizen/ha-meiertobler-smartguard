@@ -31,11 +31,16 @@ current flow target and nine controller parameters as optional sensors.
 Configured circuit/storage labels provide readable display names and diagnostic
 metadata while existing entity IDs and personal names remain intact.
 
-The **0.7.0 release** adds four read-only heating-curve diagnostics and two
-holiday timestamps, with shorter HK60 measurement names. With HK60 selected
-and all optional readings available, a complete refresh covers **45 entities
-and 44 GETs**. See
-[release notes](RELEASE_NOTES_0.7.0.md) for publication status and scope.
+The [0.7.0 release](RELEASE_NOTES_0.7.0.md) added four read-only heating-curve
+diagnostics and two holiday timestamps, with shorter HK60 measurement names.
+With HK60 selected and all optional readings available, a complete
+[0.9.0](RELEASE_NOTES_0.9.0.md) refresh covers **45 entities and 44 GETs**.
+
+The development version adds five optional [HK60 flow settings](HK60_FLOW_AND_LIMITS.md),
+the [manual heating-buffer heater diagnostic](ADDITIONAL_MEASUREMENTS.md#manual-heating-buffer-heater-setting)
+and the [heat-pump profile ID](OPERATING_READINGS.md#heat-pump-subsystem-identification).
+With HK60 selected, the maximum rises to **52 entities and 51 GETs** per
+refresh. HK50 and HK70 refreshes add two GETs for the shared diagnostics.
 
 The [0.7.1 release](RELEASE_NOTES_0.7.1.md) fixes holiday date prefilling without
 changing this entity set or polling. From 0.7.2, the two heater operating-hour
@@ -68,6 +73,15 @@ Physical holiday behavior remains unverified. No generic write service or
 editable temperature entity bypasses the flow. Gateway requests refuse redirects.
 
 ## Diagnostics
+
+At setup and reload, one optional GET to `/api/v1/system/device/versions`
+reads the gateway versions. Home Assistant shows valid firmware and hardware
+versions in the standard SmartGuard device information. The parameter version
+is available in downloaded diagnostics alongside the reported firmware and
+hardware versions. Diagnostics include only the three recognized version
+fields, with `null` for missing or invalid values. The integration only sends
+valid firmware and hardware values to the Home Assistant device registry.
+A failed version lookup leaves the other readings available.
 
 Downloaded diagnostics use the coordinator's existing in-memory values; they
 trigger no additional gateway request. Host, global device ID and serial number

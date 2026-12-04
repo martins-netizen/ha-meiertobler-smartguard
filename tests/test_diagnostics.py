@@ -17,6 +17,7 @@ from .conftest import (
     TEST_IDENTITY,
     TEST_SERIAL_NUMBER,
     TEST_SNAPSHOT,
+    TEST_VERSIONS,
 )
 
 
@@ -37,6 +38,11 @@ async def test_config_entry_diagnostics_redact_identifiers(
             "global_device_id": REDACTED,
             "serial_number": REDACTED,
             "device_type": TEST_IDENTITY.device_type,
+        },
+        "versions": {
+            "hardware": TEST_VERSIONS.hardware,
+            "firmware": TEST_VERSIONS.firmware,
+            "parameters": TEST_VERSIONS.parameters,
         },
         "coordinator": {
             "last_update_success": True,

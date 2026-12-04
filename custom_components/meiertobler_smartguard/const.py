@@ -21,7 +21,14 @@ MAX_TIMESTAMP_SECONDS = 253402300799
 HOLIDAY_TIMESTAMP_KEYS = ("hk60_holiday_start", "hk60_holiday_end")
 
 DataPointKind = Literal[
-    "temperature", "temperature_delta", "duration", "enum", "counter", "boolean", "timestamp"
+    "temperature",
+    "temperature_delta",
+    "duration",
+    "enum",
+    "counter",
+    "boolean",
+    "timestamp",
+    "integer",
 ]
 
 
@@ -103,6 +110,7 @@ DATA_POINTS = (*GLOBAL_DATA_POINTS, *_HK60_DATA_POINTS)
 OPTIONAL_DATA_POINTS: tuple[SmartGuardDataPoint, ...] = (
     SmartGuardDataPoint("buffer_temperature", 1001, "temperature", (2, 1), -50, 125),
     SmartGuardDataPoint("buffer_heater_status", 3191, "boolean", (2, 1)),
+    SmartGuardDataPoint("buffer_heater_manual", 3106, "boolean", (2, 1)),
     SmartGuardDataPoint(
         "buffer_heater_operating_hours", 3192, "counter", (2, 1), 0, 2**31 - 1
     ),
@@ -117,6 +125,7 @@ OPTIONAL_DATA_POINTS: tuple[SmartGuardDataPoint, ...] = (
         "controller_outdoor_temperature", 1115, "temperature", None, -50, 125
     ),
     SmartGuardDataPoint("controller_smart_grid_status", 2703, "enum", None, 0, 4),
+    SmartGuardDataPoint("controller_heat_pump_profile", 1101, "integer", minimum=0),
     SmartGuardDataPoint("controller_generator_fault", 1004, "boolean"),
     SmartGuardDataPoint("controller_priority1_fault", 1005, "boolean"),
     SmartGuardDataPoint("controller_priority2_fault", 1006, "boolean"),
@@ -157,6 +166,21 @@ OPTIONAL_DATA_POINTS: tuple[SmartGuardDataPoint, ...] = (
     ),
     SmartGuardDataPoint(
         "hk60_minimum_flow_reduced", 5225, "temperature", (1, 2), 15, 90
+    ),
+    SmartGuardDataPoint(
+        "hk60_maximum_flow_heating", 5224, "temperature", (1, 2), 20, 90
+    ),
+    SmartGuardDataPoint(
+        "hk60_silent_cooling_flow_temperature", 5252, "temperature", (1, 2), 15, 25
+    ),
+    SmartGuardDataPoint(
+        "hk60_dynamic_cooling_flow_at_25", 5256, "temperature", (1, 2), 5, 25
+    ),
+    SmartGuardDataPoint(
+        "hk60_dynamic_cooling_flow_at_30", 5257, "temperature", (1, 2), 5, 25
+    ),
+    SmartGuardDataPoint(
+        "hk60_dynamic_cooling_minimum_flow", 5258, "temperature", (1, 2), 5, 25
     ),
     # UI date conversion and two read-only checks confirm integer Unix seconds.
     SmartGuardDataPoint(

@@ -193,6 +193,9 @@
       "controller_outdoor_temperature": {
         "name": "Outdoor temperature sensor"
       },
+      "controller_heat_pump_profile": {
+        "name": "Heat pump profile ID"
+      },
       "controller_smart_grid_status": {
         "name": "Smart Grid status",
         "state": {
@@ -232,6 +235,21 @@
       },
       "hk60_minimum_flow_reduced": {
         "name": "Min. flow reduced{module_suffix}"
+      },
+      "hk60_maximum_flow_heating": {
+        "name": "Max. heating flow{module_suffix}"
+      },
+      "hk60_silent_cooling_flow_temperature": {
+        "name": "Silent cooling flow{module_suffix}"
+      },
+      "hk60_dynamic_cooling_flow_at_25": {
+        "name": "Cooling flow at 25 °C{module_suffix}"
+      },
+      "hk60_dynamic_cooling_flow_at_30": {
+        "name": "Cooling flow at 30 °C{module_suffix}"
+      },
+      "hk60_dynamic_cooling_minimum_flow": {
+        "name": "Min. dyn. cooling flow{module_suffix}"
       },
       "hk60_holiday_start": {
         "name": "Holiday start{module_suffix}"
@@ -332,6 +350,9 @@
       }
     },
     "binary_sensor": {
+      "buffer_heater_manual": {
+        "name": "{module_prefix}manual heater request"
+      },
       "buffer_heater_status": {
         "name": "{module_prefix}heater indicator"
       },

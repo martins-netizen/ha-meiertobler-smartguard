@@ -9,6 +9,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_CONFIG_ENTRY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryError, ConfigEntryNotReady
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.meiertobler_smartguard import (
@@ -16,7 +17,10 @@ from custom_components.meiertobler_smartguard import (
     async_setup_entry,
     async_unload_entry,
 )
-from custom_components.meiertobler_smartguard.api import SmartGuardConnectionError
+from custom_components.meiertobler_smartguard.api import (
+    SmartGuardConnectionError,
+    SmartGuardVersions,
+)
 from custom_components.meiertobler_smartguard.const import (
     CONF_HEATING_CIRCUIT,
     CONF_HOST,
@@ -30,6 +34,7 @@ from .conftest import (
     TEST_HOST,
     TEST_IDENTITY,
     TEST_SNAPSHOT,
+    TEST_VERSIONS,
 )
 
 
@@ -69,9 +74,33 @@ async def test_setup_entry_through_home_assistant(
     mock_api["read_all"].assert_awaited_once_with(
         TEST_IDENTITY.serial_number, HeatingCircuit.HK60
     )
+    (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), config_entry.entry_id)
+    assert (DOMAIN, TEST_GLOBAL_DEVICE_ID) in device.identifiers
+    assert device.hw_version == TEST_VERSIONS.hardware
+    assert device.sw_version == TEST_VERSIONS.firmware
+    assert device.serial_number == TEST_IDENTITY.serial_number
+
+    await config_entry.runtime_data.coordinator.async_refresh()
+    mock_api["get_versions"].assert_awaited_once_with()
 
     assert await hass.config_entries.async_unload(config_entry.entry_id)
     assert config_entry.state is ConfigEntryState.NOT_LOADED
+
+
+async def test_parameters_without_hardware_or_firmware_do_not_block_setup(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    mock_api: dict[str, AsyncMock],
+) -> None:
+    """Registry versions stay unset if only the parameter version was returned."""
+    mock_api["get_versions"].return_value = SmartGuardVersions(parameters="4.2.0")
+    assert await hass.config_entries.async_setup(config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), config_entry.entry_id)
+    assert device.hw_version is None
+    assert device.sw_version is None
+    assert config_entry.runtime_data.versions.parameters == "4.2.0"
 
 
 @pytest.mark.parametrize("circuit", [HeatingCircuit.HK50, HeatingCircuit.HK70])
@@ -150,11 +179,18 @@ async def test_setup_entry_builds_runtime_and_forwards_platforms() -> None:
         coordinator = coordinator_class.return_value
         coordinator.async_config_entry_first_refresh = AsyncMock()
 
+        async def get_versions() -> SmartGuardVersions:
+            coordinator.async_config_entry_first_refresh.assert_awaited_once_with()
+            return TEST_VERSIONS
+
+        client.async_get_versions = AsyncMock(side_effect=get_versions)
         assert await async_setup_entry(hass, entry)
 
     assert entry.runtime_data.client is client
     assert entry.runtime_data.coordinator is coordinator
     assert entry.runtime_data.identity is TEST_IDENTITY
+    assert entry.runtime_data.versions is TEST_VERSIONS
+    client.async_get_versions.assert_awaited_once_with()
     entry.async_on_unload.assert_called_once_with("listener-remover")
     entry.add_update_listener.assert_called_once_with(_async_update_listener)
     hass.config_entries.async_forward_entry_setups.assert_awaited_once()

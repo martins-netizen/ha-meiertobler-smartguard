@@ -36,15 +36,15 @@ The graphic is an illustrative feature overview, not a live installation screens
   gateway reconfiguration, actionable configuration repairs and redacted
   diagnostics.
 
-The development branch adds five optional HK60 heating and cooling flow settings,
-the heat-pump profile ID and the manual heating-buffer heater request. It also
-shows firmware and hardware versions on the SmartGuard device page when available.
+From **0.10.0**, the integration reports five optional HK60 heating and cooling
+flow settings, the heat-pump profile ID and the manual heating-buffer heater
+request. It also shows available firmware and hardware versions on the
+SmartGuard device page.
 
-With HK60 selected and every supported module and reading available, the
-development version supports **38 numeric/enum/timestamp sensors, six
-diagnostic label sensors, seven binary sensors and one mode select**
-(52 entities). Module availability and saved entity activation determine what
-you see.
+With HK60 selected and every supported module and reading available, 0.10.0
+supports **38 numeric/enum/timestamp sensors, six diagnostic label sensors,
+seven binary sensors and one mode select** (52 entities). Module availability
+and saved entity activation determine what you see.
 
 Heater indicators and heat requests report gateway status; they do not measure
 electrical power or energy. This integration adds no heater controls or editable
@@ -113,7 +113,7 @@ For **HA 2026.9 and 2026.10**, install SmartGuard **0.7.2** through
 ### Update an existing installation
 
 Install the offered release under **Settings → Updates**, then restart Home
-Assistant. Keep your existing entry. On 0.9.0, entries without a circuit setting
+Assistant. Keep your existing entry. Entries without a circuit setting
 continue to use HK60 with their existing entity IDs and settings. See the
 [update guide](docs/INSTALLATION.md#update) for older HA and HACS.
 
@@ -178,7 +178,8 @@ for available downloads and the [changelog](CHANGELOG.md) for changes.
 Preparation and publication evidence live in the
 [release checklist](docs/RELEASE_CHECKLIST.md), away from the installation steps.
 
-- Release records: [0.9.0](docs/RELEASE_NOTES_0.9.0.md),
+- Release records: [0.10.0](docs/RELEASE_NOTES_0.10.0.md),
+  [0.9.0](docs/RELEASE_NOTES_0.9.0.md),
   [0.8.0](docs/RELEASE_NOTES_0.8.0.md),
   [0.7.2](docs/RELEASE_NOTES_0.7.2.md),
   [0.7.1](docs/RELEASE_NOTES_0.7.1.md),

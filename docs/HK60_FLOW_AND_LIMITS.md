@@ -25,7 +25,7 @@ All paths are relative to `/api/v1/1001/<serial_number>/1/2/datapoints/`.
 | Cooling on damping duration | `5278` | h | 1–48; UI input bounds |
 | Cooling off damping duration | `5279` | h | 1–48; UI input bounds |
 
-The development version also reads these optional flow temperature settings.
+From **0.10.0**, the integration reads these optional flow settings.
 The ranges come from page 20 of the manufacturer's
 [network and data-access documentation](https://dokumente.meiertobler.ch/files/product-assets/90355/lvxlo.pdf).
 
@@ -85,8 +85,8 @@ total). Unsupported readings or missing labels can reduce that count.
 
 These are historical 0.6.0 totals. With HK60 selected, 0.9.0 supports up to
 **45 entities and 44 GET requests** per refresh. The five additional flow
-settings in development add five GETs to the HK60 refresh. See the
-[technical reference](TECHNICAL_REFERENCE.md) for the full development budget.
+settings in 0.10.0 add five GETs to the HK60 refresh. See the
+[technical reference](TECHNICAL_REFERENCE.md) for the full 0.10.0 request budget.
 
 ## Configured module names
 

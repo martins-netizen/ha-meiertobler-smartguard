@@ -47,8 +47,8 @@ def _write_versions(
 
 def test_current_release_version_and_tag() -> None:
     """The repository version is stable and matches its prospective tag."""
-    assert read_version() == "0.9.0"
-    assert verify_tag("v0.9.0") == "0.9.0"
+    assert read_version() == "0.10.0"
+    assert verify_tag("v0.10.0") == "0.10.0"
 
 
 @pytest.mark.parametrize(

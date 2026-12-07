@@ -36,7 +36,7 @@ diagnostics and two holiday timestamps, with shorter HK60 measurement names.
 With HK60 selected and all optional readings available, a complete
 [0.9.0](RELEASE_NOTES_0.9.0.md) refresh covers **45 entities and 44 GETs**.
 
-The development version adds five optional [HK60 flow settings](HK60_FLOW_AND_LIMITS.md),
+Version **0.10.0** adds five optional [HK60 flow settings](HK60_FLOW_AND_LIMITS.md),
 the [manual heating-buffer heater diagnostic](ADDITIONAL_MEASUREMENTS.md#manual-heating-buffer-heater-setting)
 and the [heat-pump profile ID](OPERATING_READINGS.md#heat-pump-subsystem-identification).
 With HK60 selected, the maximum rises to **52 entities and 51 GETs** per
@@ -74,14 +74,14 @@ editable temperature entity bypasses the flow. Gateway requests refuse redirects
 
 ## Diagnostics
 
-At setup and reload, one optional GET to `/api/v1/system/device/versions`
-reads the gateway versions. Home Assistant shows valid firmware and hardware
-versions in the standard SmartGuard device information. The parameter version
-is available in downloaded diagnostics alongside the reported firmware and
-hardware versions. Diagnostics include only the three recognized version
-fields, with `null` for missing or invalid values. The integration only sends
-valid firmware and hardware values to the Home Assistant device registry.
-A failed version lookup leaves the other readings available.
+From **0.10.0**, one optional GET to `/api/v1/system/device/versions` reads the
+gateway versions at setup and reload. Home Assistant shows valid firmware and
+hardware versions in the standard SmartGuard device information. Downloaded
+diagnostics include the parameter version alongside the reported firmware
+and hardware versions. The three version fields contain `null` for missing
+or invalid values. The integration only sends valid firmware and hardware
+values to the Home Assistant device registry. A failed version lookup leaves
+the other readings available.
 
 Downloaded diagnostics use the coordinator's existing in-memory values; they
 trigger no additional gateway request. Host, global device ID and serial number
@@ -138,7 +138,7 @@ fixture environment, from the repository root:
 python3 -m pip check
 python3 scripts/validate.py
 python3 scripts/release.py check
-python3 scripts/release.py verify-tag --tag v0.9.0
+python3 scripts/release.py verify-tag --tag v0.10.0
 python3 scripts/release.py build --output-directory dist
 python3 -m ruff check .
 python3 -m mypy \

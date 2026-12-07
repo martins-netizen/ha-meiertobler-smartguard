@@ -71,12 +71,12 @@ above remain its historical record.
 
 With HK60 selected, 0.9.0 supports up to **45 entities and 44 GET requests**
 per refresh. See the [technical reference](TECHNICAL_REFERENCE.md#core-readings)
-for the development request budget and version-specific counter defaults.
+for the 0.10.0 request budget and version-specific counter defaults.
 
 ## Heat-pump subsystem identification
 
-The development version reads the optional diagnostic **Heat pump profile ID**
-from the controller's `/datapoints/1101` endpoint. This non-negative integer
+From **0.10.0**, the optional **Heat pump profile ID** diagnostic reads the
+controller's `/datapoints/1101` endpoint. This non-negative integer
 identifies the SmartGuard subsystem assigned to the heat pump. Use it to find
 the corresponding manufacturer datapoint table. Availability of particular
 heat-pump readings depends on the installed profile and gateway firmware.

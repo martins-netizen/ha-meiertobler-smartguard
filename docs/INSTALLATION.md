@@ -8,7 +8,7 @@ dependencies with known vulnerabilities.
 
 | SmartGuard version | Compatible HA Core | Circuit setup |
 | --- | --- | --- |
-| 0.9.0 | 2026.11.0 or newer | Choose HK50, HK60 or HK70 if detected |
+| 0.10.0 and 0.9.0 | 2026.11.0 or newer | Choose HK50, HK60 or HK70 if detected |
 | 0.8.0 | 2026.11.0 or newer | HK60 setup |
 | 0.7.2 | 2026.9.0 or newer | HK60 setup |
 
@@ -17,7 +17,8 @@ remains the compatible historical release for HA 2026.9/2026.10. Compatibility
 with those versions is not a recommendation to postpone Core security updates.
 Check [GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
 for the version available to install. See the release notes for
-[0.9.0](RELEASE_NOTES_0.9.0.md) and [0.8.0](RELEASE_NOTES_0.8.0.md).
+[0.10.0](RELEASE_NOTES_0.10.0.md), [0.9.0](RELEASE_NOTES_0.9.0.md) and
+[0.8.0](RELEASE_NOTES_0.8.0.md).
 
 <a id="install-with-hacs"></a>
 
@@ -111,9 +112,9 @@ install the release using the matching version-specific procedure above.
 2. Restart Home Assistant, then check that your existing entities are available.
    Marketplace provides a restart repair notice.
 
-Keep the existing gateway entry and automations. An update to **0.9.0** retains
-HK60 for entries without a circuit selection, with the same entity IDs and
-settings. Use **Reconfigure** only if you want to change the address or circuit.
+Keep the existing gateway entry and automations. Entries without a circuit
+selection continue to use HK60 with the same entity IDs and settings.
+Use **Reconfigure** to change the address or circuit.
 If HACS does not offer a compatible update, use **Update information** to
 refresh the release list before installing.
 

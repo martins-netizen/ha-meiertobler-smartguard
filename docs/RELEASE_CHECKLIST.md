@@ -16,6 +16,14 @@ For each new release:
   the supported Core versions. Explain the upgrade path when the minimum rises.
 - Record the UI and HA version used for any distribution test.
 
+## 0.10.0 optional readings and device versions
+
+See the [0.10.0 release notes](RELEASE_NOTES_0.10.0.md) for candidate status and
+compatibility. During the Home Assistant smoke check, verify discovery of the
+new read-only entities, the gateway versions shown after reload, and the
+version fields in downloaded diagnostics. Record the selected circuit and
+which optional modules are supported without including installation values.
+
 ## 0.8.0 capability catalogue and Core security baseline
 
 Source preparation only; see [0.8.0 notes](RELEASE_NOTES_0.8.0.md) and

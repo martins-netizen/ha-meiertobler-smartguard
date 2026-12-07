@@ -5,6 +5,10 @@ uses stable semantic versions for release candidates and published releases.
 
 ## [Unreleased]
 
+## [0.10.0] - Release candidate
+
+See the [0.10.0 release notes](docs/RELEASE_NOTES_0.10.0.md).
+
 ### Added
 
 - Read five optional HK60 controller settings for maximum heating flow and

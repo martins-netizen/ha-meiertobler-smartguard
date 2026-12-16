@@ -27,7 +27,11 @@ image='python:3.14.11-trixie@sha256:40c1ebb9cd00eeb3d5d741f460f7dadeda104d878ea6
     echo "Review the pinned Python image against the runner patch" >&2
     exit 1
 }
-docker pull "$image"
+# Keep the exact same manifest digest if Docker Hub is unavailable.
+if ! docker pull "$image"; then
+    image="mirror.gcr.io/library/$image"
+    docker pull "$image"
+fi
 private="rw,exec,nosuid,nodev,mode=0700,uid=$(id -u),gid=$(id -g)"
 common=(docker run --rm --pull=never --read-only --user "$(id -u):$(id -g)"
     --cap-drop=ALL --security-opt=no-new-privileges:true --pids-limit=512

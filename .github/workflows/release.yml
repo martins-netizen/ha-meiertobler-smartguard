@@ -56,6 +56,8 @@ jobs:
   advisories:
     name: Release dependency advisories
     needs: compatibility
+    outputs:
+      decision: ${{ steps.audit.outputs.decision }}
     # A broken matrix must still run the full audit. It cannot claim an exception.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -112,6 +114,7 @@ jobs:
           --require-hashes --only-binary=:all: --no-deps
           -r "$RUNNER_TEMP/smartguard-audit.txt"
       - name: Audit every locked package and platform
+        id: audit
         env:
           REVIEW_DIGEST: ${{ steps.review.outputs.digest }}
           MATRIX_RESULT: ${{ needs.compatibility.result }}
@@ -120,17 +123,21 @@ jobs:
           REVIEW_ACTOR: ${{ github.triggering_actor }}
         shell: bash
         run: |
+          set -euo pipefail
           status=0
           python -m scripts.check_dependency_advisories --json > "$RUNNER_TEMP/smartguard-dependency-audit.json" || status=$?
           if [[ "$status" == 0 ]]; then
-            exit 0
+            expiry=$(( $(date -u +%s) + 86400 ))
+          else
+            echo "Full advisory audit exited with $status"
+            [[ "$status" == 1 ]] || exit "$status"
+            CHECKED_SHA=$(git rev-parse HEAD)
+            CHECKED_TREE=$(git rev-parse 'HEAD^{tree}')
+            export CHECKED_SHA CHECKED_TREE
+            expiry=$(python -I -S scripts/check_isolation_review.py)
           fi
-          echo "Full advisory audit exited with $status"
-          [[ "$status" == 1 ]] || exit "$status"
-          CHECKED_SHA="$(git rev-parse HEAD)"
-          CHECKED_TREE="$(git rev-parse 'HEAD^{tree}')"
-          export CHECKED_SHA CHECKED_TREE
-          python -I -S scripts/check_isolation_review.py "$RUNNER_TEMP/smartguard-dependency-audit.json"
+          [[ "$expiry" =~ ^[1-9][0-9]{9}$ ]]
+          echo "decision=$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:$GITHUB_SHA:$expiry" >> "$GITHUB_OUTPUT"
 
   release-gate:
     name: Validate release candidate
@@ -144,6 +151,18 @@ jobs:
           COMPATIBILITY_RESULT: ${{ needs.compatibility.result }}
           ADVISORIES_RESULT: ${{ needs.advisories.result }}
         run: test "$COMPATIBILITY_RESULT" = success && test "$ADVISORIES_RESULT" = success
+      - &fresh-decision
+        name: Require an unexpired decision from this exact attempt
+        env:
+          DECISION: ${{ needs.advisories.outputs.decision }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          prefix="$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:$GITHUB_SHA:"
+          [[ "$DECISION" == "$prefix"* ]]
+          expiry=${DECISION#"$prefix"}
+          [[ "$expiry" =~ ^[1-9][0-9]{9}$ ]]
+          [[ $(date -u +%s) -lt "$expiry" ]]
       - name: Check out tagged source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -165,8 +184,10 @@ jobs:
           python scripts/release.py verify-tag --tag "$RELEASE_TAG"
       - name: Require latest stable Home Assistant Core
         run: python scripts/check_release_ha.py
+      - *fresh-decision
       - name: Build deterministic release bundle
         run: python scripts/release.py build --output-directory dist
+      - *fresh-decision
       - name: Upload gated release bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

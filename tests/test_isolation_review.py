@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import subprocess
+import time
 from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -231,7 +233,12 @@ def test_cli_validates_actual_document_bytes(tmp_path, monkeypatch, inventory):
     """Exercise the external receipt and its pinned digest through the production entry."""
     env, event, report, rows = candidate(inventory)
     paths = [
-        tmp_path / name for name in ("event.json", "audit.json", "commit-review.json")
+        tmp_path / name
+        for name in (
+            "event.json",
+            "smartguard-dependency-audit.json",
+            "commit-review.json",
+        )
     ]
     for path, data in zip(paths, (event, report, rows), strict=True):
         path.write_text(json.dumps(data))
@@ -249,7 +256,7 @@ def test_cli_validates_actual_document_bytes(tmp_path, monkeypatch, inventory):
             return NOW.astimezone(tz)
 
     monkeypatch.setattr(review, "datetime", FixedClock)
-    monkeypatch.setattr(review.sys, "argv", ["check_isolation_review", str(paths[1])])
+    monkeypatch.setattr(review.sys, "argv", ["check_isolation_review"])
     assert review.main() == 0
     monkeypatch.setenv("GITHUB_RUN_ATTEMPT", "1")
     assert review.main() == 1
@@ -258,3 +265,43 @@ def test_cli_validates_actual_document_bytes(tmp_path, monkeypatch, inventory):
     assert review.main() == 1
     paths[2].unlink()
     assert review.main() == 1
+
+
+def test_later_jobs_reject_an_expired_or_replayed_decision():
+    """Even a manual rerun of only the release gate must revalidate freshness."""
+    workflows = (
+        {"ci": "tests"}
+        if review.WORKFLOW == "ci"
+        else {"validate": "quality", "release": "release-gate"}
+    )
+    now = int(time.time())
+    for name, gate in workflows.items():
+        jobs = yaml.safe_load((ROOT / f".github/workflows/{name}.yml").read_text())[
+            "jobs"
+        ]
+        steps = jobs[gate]["steps"]
+        check = steps[1]
+        assert check["env"]["DECISION"] == "${{ needs.advisories.outputs.decision }}"
+        assert "if" not in check and "continue-on-error" not in check
+        if name == "release":
+            for idx, step in enumerate(steps):
+                if step["name"].startswith(("Build deterministic", "Upload gated")):
+                    assert steps[idx - 1] == check
+        for decision in (
+            "",
+            f"777:1:{MERGE}:{now + 300}",
+            f"777:2:{BASE}:{now + 300}",
+            f"777:2:{MERGE}:{now - 1}",
+            f"777:2:{MERGE}:clean",
+            f"777:2:{MERGE}:{now + 300}",
+        ):
+            env = {
+                "GITHUB_RUN_ID": "777",
+                "GITHUB_RUN_ATTEMPT": "2",
+                "GITHUB_SHA": MERGE,
+                "DECISION": decision,
+            }
+            result = subprocess.run(["bash", "-c", check["run"]], env=env, check=False)
+            assert (result.returncode == 0) is (
+                decision == f"777:2:{MERGE}:{now + 300}"
+            )

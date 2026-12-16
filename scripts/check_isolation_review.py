@@ -156,8 +156,8 @@ def evaluate(env, event, report, rows, now):
     earliest, latest = check_roles(env, tree, now)
     require(latest <= checked, "audit precedes matrix")
     attempt = int(env["GITHUB_RUN_ATTEMPT"])
-    print("Review candidate (independent review required):")
-    print(statement(env, head, base, tree, attempt + 1), flush=True)
+    print("Review candidate (independent review required):", file=sys.stderr)
+    print(statement(env, head, base, tree, attempt + 1), file=sys.stderr, flush=True)
     require(attempt > 1, "first attempt requires independent owner review")
     require(env["REVIEW_ACTOR"] == OWNER, "rerun actor")
     run = f" run={env['GITHUB_RUN_ID']}/{attempt} "
@@ -170,7 +170,9 @@ def main():
     try:
         env = os.environ
         event = read_json(Path(env["GITHUB_EVENT_PATH"]))
-        report = read_json(Path(sys.argv[1]))
+        report = read_json(
+            Path(env["RUNNER_TEMP"]) / "smartguard-dependency-audit.json"
+        )
         rows = read_json(
             Path(env["RUNNER_TEMP"]) / "commit-review.json", env["REVIEW_DIGEST"]
         )
@@ -193,9 +195,11 @@ def main():
         )
         return 1
     print(
-        f"::warning::Active advisories remain. Owner decision for this isolated run only. Expires {expires.isoformat()}"
+        f"::warning::Active advisories remain. Owner decision for this isolated run only. Expires {expires.isoformat()}",
+        file=sys.stderr,
     )
-    print(f"Review scope: {SCOPE}")
+    print(f"Review scope: {SCOPE}", file=sys.stderr)
+    print(int(expires.timestamp()))
     return 0
 
 

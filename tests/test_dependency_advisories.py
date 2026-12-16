@@ -457,9 +457,9 @@ def test_ci_requires_advisories_and_daily_job_uses_identical_audit_steps():
     assert original[-1]["run"] + " || status=$?" in steps[-1]["run"]
     assert original[-1]["run"].startswith("python -m scripts.check_dependency_advisories --json > ")
     assert steps[-1]["run"].count("python -m scripts.check_dependency_advisories") == 1
-    assert steps[-1]["run"].rstrip().endswith(
-        "python -I -S scripts/check_isolation_review.py " + original[-1]["run"].split(" > ")[1]
-    )
+    assert 'expiry=$(python -I -S scripts/check_isolation_review.py)' in steps[-1]["run"]
+    assert steps[-1]["id"] == "audit"
+    assert regular["outputs"]["decision"] == "${{ steps.audit.outputs.decision }}"
     assert not any(step.get("continue-on-error") for step in steps)
     assert ci["jobs"]["advisories"]["timeout-minutes"] == 15
     assert ci["jobs"]["compatibility"]["env"]["UV_OFFLINE"] == "true"

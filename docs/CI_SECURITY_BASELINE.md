@@ -73,8 +73,13 @@ duplicate JSON, mismatched releases, missing inventories, future/invalid
 withdrawals and transport errors cannot be reported as clean. The tests
 include real in-memory TLS handshakes for trust, hostname and date failures.
 
-The same steps run on PRs/main, tagged release validation and daily at 05:17
-UTC. An active advisory or unknown result fails the job. Quality depends on
+In the published 0.8.0 baseline the same steps ran on PRs/main, tagged release
+validation and daily at 05:17 UTC. For the proposed HA 2026.12.2 fixtures,
+the scanner still fails on active advisories and unknown results. Only regular
+validation and the tag workflow can evaluate a separate, time-limited
+[owner decision](../CONTRIBUTING.md#temporary-review-of-the-isolated-ha-fixture)
+for the exact isolated orjson inventory. Unknown results always block.
+The daily audit retains the original scanner steps. Quality depends on
 both full HA environments, CodeQL and the audit and uses `always()` with
 explicit successful-result checks; skipped or cancelled jobs cannot pass it.
 The existing protected Quality context therefore enforces the added scans

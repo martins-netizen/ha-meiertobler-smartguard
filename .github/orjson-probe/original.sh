@@ -5,7 +5,7 @@ set -euo pipefail
 python -I -S /probe/check.py network
 site=/fixture/lib/python3.14/site-packages
 wheel=(/origin/*.whl)
-test "${#wheel[@]}" -eq 1
+[[ ${#wheel[@]} -eq 1 ]]
 echo "58a9619d88f8818d9ab6b39d70d203789457ba13c1ed5d274f33ce9ae7e81a36  ${wheel[0]}" | sha256sum -c -
-python -I -m pip install --no-index --no-deps --no-compile --no-cache-dir --target "$site" "${wheel[0]}"
+python -I -m pip install --only-binary :all: --no-index --no-deps --no-compile --no-cache-dir --target "$site" "${wheel[0]}"
 echo "4bee75dab47d388fdc3a0d21facc332fe7ed44cd2ea492be27841bd62b7ce8dd  $site/orjson/orjson.cpython-314-x86_64-linux-gnu.so" | sha256sum -c -

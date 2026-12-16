@@ -3,7 +3,7 @@
 set -euo pipefail
 python -I -S /probe/check.py network
 python -I /probe/check_ci_security.py bootstrap
-test ! -e /origin
+[[ ! -e /origin ]]
 python -I -m venv /fixture
 py=/fixture/bin/python
 install=("$py" -I -m pip install --no-index --no-cache-dir --find-links=/packages --require-hashes --no-deps)

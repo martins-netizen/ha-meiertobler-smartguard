@@ -17,9 +17,10 @@ uv export --directory ci --quiet --offline --locked --only-group "$1" \
 
 image='python:3.14.11-trixie@sha256:40c1ebb9cd00eeb3d5d741f460f7dadeda104d878ea6ee80d3168273e37096f5'
 docker pull "$image"
+private="rw,exec,nosuid,nodev,mode=0700,uid=$(id -u),gid=$(id -g)"
 common=(docker run --rm --pull=never --read-only --user "$(id -u):$(id -g)"
     --cap-drop=ALL --security-opt=no-new-privileges:true --pids-limit=512
-    --tmpfs /tmp:rw,exec,nosuid,nodev,mode=1777,size=3g
+    --tmpfs "/tmp:$private,size=3g"
     -e HOME=/tmp -e PIP_DISABLE_PIP_VERSION_CHECK=1 -e PIP_NO_CACHE_DIR=1
     -e PYTHONDONTWRITEBYTECODE=1 -v "$root/probe:/probe:ro")
 offline=("${common[@]}" --network=none -e UV_OFFLINE=true -e PIP_NO_INDEX=1)
@@ -38,7 +39,7 @@ echo "Install only the original wheel using a clean offline interpreter"
 
 site=/fixture/lib/python3.14/site-packages
 testbox=("${offline[@]}" -v "$root/fixture:/fixture:ro"
-    --tmpfs /work:rw,exec,nosuid,nodev,mode=1777,size=1g)
+    --tmpfs "/work:$private,size=1g")
 mask=(-v "$root/empty:$site/orjson:ro")
 preflight=("$image" /fixture/bin/python -I -S /probe/check.py preflight)
 

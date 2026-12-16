@@ -6,6 +6,7 @@ import os
 import socket
 import subprocess
 import sys
+import tempfile
 from importlib import metadata
 from pathlib import Path
 
@@ -21,6 +22,14 @@ def require(condition, reason):
 def network():
     require(sys.flags.isolated and sys.flags.no_site, "startup mode")
     require(os.geteuid() != 0, "privileged user")
+    scratch = Path(tempfile.gettempdir())
+    require(scratch == Path.home(), "unexpected temporary directory")
+    require(
+        scratch.stat().st_uid == os.geteuid()
+        and scratch.stat().st_mode & 0o777 == 0o700,
+        "temporary directory permissions",
+    )
+    print("Private temporary directory verified (0700).")
     status = Path("/proc/self/status").read_text().splitlines()
     require(
         "NoNewPrivs:\t1" in status and "CapEff:\t0000000000000000" in status,
@@ -44,9 +53,15 @@ def preflight():
         == "import _meteorjson_orjson; _meteorjson_orjson.install()",
         "hook",
     )
-    for folder in ("/origin", "/packages", "/inputs", "/root/.cache", "/tmp/.cache"):
+    for folder in (
+        "/origin",
+        "/packages",
+        "/inputs",
+        "/root/.cache",
+        Path.home() / ".cache",
+    ):
         require(not Path(folder).exists(), "staging or cache")
-    for directory in ("/fixture", "/work", "/tmp"):
+    for directory in ("/fixture", "/work", Path.home()):
         for path in Path(directory).rglob("*"):
             if path.is_file() and path.stat().st_size == 238648:
                 require(

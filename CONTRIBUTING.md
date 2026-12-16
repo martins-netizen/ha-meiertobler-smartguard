@@ -101,9 +101,41 @@ unrelated versions should stay pinned. Use `uv lock --directory ci --check`
 to verify manifest/lock consistency. Do not run `uv sync` from the repository
 root: the root project and root `uv.lock` retain integration release metadata.
 
-For local installation, export both groups with the flags from
-[Validate](.github/workflows/validate.yml), choose a temporary output directory,
-and use the same hash-checking pip commands in a Python virtual environment.
+Run only a reviewed commit in a disposable Linux x86-64 checkout with Docker,
+a non-root user and patched Python 3.14.11. The runner exports the committed
+tree from `HEAD`. Uncommitted changes are excluded. Check the working tree
+before starting. The Docker daemon is a privileged host resource. Never use
+this recipe to run untrusted changes on a workstation with credentials.
+
+The runner and the acquisition container need network access to pull the
+digest-pinned Python image and fetch hash-pinned files. The source builds
+run offline without the original orjson wheel. A separate offline interpreter
+installs that wheel and checks its native file. Before the test interpreter
+initializes site packages, a read-only empty mount hides the original package.
+Its distribution metadata stays visible. Each job exercises five negative
+controls and verifies the mask, package records, import identity and Home
+Assistant JSON round trip before and after the suite. The fixture is read-only
+throughout testing. The test container has loopback only.
+
+A Python patch change stops both roles until the image, digest and fixtures
+are reviewed. Review changes to the archive, tools and isolation scripts
+against the tested Git tree independently. A passing isolation check grants
+no advisory exception. The full audit still blocks on active or unknown
+results. This mechanism is confined to the test fixture.
+
+Use the uv version from `ci/uv.lock` to reproduce both roles.
+
+```shell
+export UV_OFFLINE=true HA_VERSION=2026.12.2
+python scripts/check_ci_security.py bootstrap
+(
+  set -eu
+  export RUNNER_TEMP="$(mktemp -d)"
+  trap 'rm -rf -- "$RUNNER_TEMP"' EXIT
+  bash .github/ha-isolation/run.sh ci
+  bash .github/ha-isolation/run.sh ci-current
+)
+```
 
 Both workflows require Python **3.14.10 or a later 3.14 patch** and check for
 the latest available patch, including when an older runner cache exists. The
@@ -112,14 +144,14 @@ The current environment and lockfile tooling require **uv 0.13.4**
 or newer following the
 [Python security guidance for the eMudhra incident](https://discuss.python.org/t/information-for-python-users-regarding-emudhra-emsign-ca-certificate-security-incident/109576).
 The HA 2026.12.2 environment requires uv 0.13.8 and the CI project constrains
-multidict to 6.9.1 or newer. Use the pinned, hash-checked pip install commands from
-[Validate](.github/workflows/validate.yml) in a virtual environment.
-Run `python -m pip check` and the installed security-baseline check before
-tests. Compatibility jobs enforce `UV_OFFLINE=true` throughout; sockets are
+multidict to 6.9.1 or newer. The isolated suite runs `python -m pip check`,
+`uv pip check` and the installed security baseline before tests. Compatibility jobs enforce `UV_OFFLINE=true` throughout; sockets are
 allowed only to the local test server. The separate advisory job queries fixed
 PyPI HTTPS metadata for every registry package/version pair, including both
 fixtures and all platforms. Any active advisory or unknown result fails Quality.
 See [the full baseline](docs/CI_SECURITY_BASELINE.md) for scope and review steps.
+
+The test and coverage steps run inside each isolated container.
 
 ```shell
 UV_OFFLINE=true python -m pytest -q --disable-socket --allow-hosts=127.0.0.1,::1 \

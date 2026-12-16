@@ -45,6 +45,7 @@ def network():
 def preflight():
     network()
     require(os.statvfs(SITE).f_flag & os.ST_RDONLY, "writable fixture")
+    require(os.statvfs(SITE / "orjson").f_flag & os.ST_RDONLY, "writable mask")
     require(not any((SITE / "orjson").iterdir()), "original visible")
     require((SITE / "orjson-3.13.0.dist-info/METADATA").is_file(), "metadata missing")
     hook = SITE / "meteorjson_orjson_startup.pth"

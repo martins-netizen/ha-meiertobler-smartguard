@@ -15,8 +15,8 @@ concurrency:
 jobs:
   compatibility:
     name: Release tests (${{ matrix.group }}, HA ${{ matrix.ha }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     env:
       UV_OFFLINE: "true"
       CI_GROUP: ${{ matrix.group }}
@@ -39,8 +39,6 @@ jobs:
         with:
           python-version: ">=3.14.10 <3.15"
           check-latest: true
-          cache: pip
-          cache-dependency-path: ci/uv.lock
       - name: Check bootstrap security baseline
         run: python scripts/check_ci_security.py bootstrap
       - name: Set up locked uv
@@ -48,51 +46,8 @@ jobs:
         with:
           version-file: ci/uv.lock
           enable-cache: false
-      - name: Export hash-pinned validation dependencies
-        run: |
-          uv export --quiet --directory ci --locked --offline --only-group build \
-            --no-emit-project --format requirements.txt \
-            --output-file "$RUNNER_TEMP/smartguard-build.txt"
-          uv export --quiet --directory ci --locked --offline --only-group "$CI_GROUP" \
-            --no-emit-project --format requirements.txt \
-            --output-file "$RUNNER_TEMP/smartguard-ci.txt"
-      - name: Install pinned build tools
-        run: >-
-          python -m pip install --disable-pip-version-check
-          --require-hashes --only-binary=:all:
-          -r "$RUNNER_TEMP/smartguard-build.txt"
-      - name: Install validation dependencies
-        # pyric is the only source-build exception; build tools are already pinned.
-        run: >-
-          python -m pip install --disable-pip-version-check
-          --require-hashes --only-binary=:all: --no-binary=pyric
-          --no-build-isolation --no-deps -r "$RUNNER_TEMP/smartguard-ci.txt"
-      - name: Check installed dependency consistency
-        run: python -m pip check
-      - name: Check installed security baseline and HA identity
-        run: python scripts/check_ci_security.py installed --ha-version "$HA_VERSION"
-      - name: Validate repository invariants
-        run: python scripts/validate.py
-      - name: Run Ruff
-        run: python -m ruff check .
-      - name: Run strict MyPy checks
-        run: >-
-          python -m mypy
-          custom_components/meiertobler_smartguard
-          scripts/release.py
-          scripts/check_ci_security.py
-          scripts/check_release_ha.py
-          scripts/check_quality_coverage.py
-          tests/test_release.py
-      - name: Run complete test suite
-        run: >-
-          python -m pytest -q
-          --disable-socket --allow-hosts=127.0.0.1,::1
-          --cov=custom_components/meiertobler_smartguard
-          --cov-report=term-missing --cov-report=json:coverage.json
-          --cov-fail-under=100
-      - name: Require full coverage of every integration module
-        run: python scripts/check_quality_coverage.py
+      - name: Verify isolation and run the full suite offline
+        run: bash .github/ha-isolation/run.sh "$CI_GROUP"
 
   advisories:
     name: Release dependency advisories

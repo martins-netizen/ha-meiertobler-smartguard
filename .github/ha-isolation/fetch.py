@@ -7,6 +7,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
+# Verify the networked interpreter before fetching any dependencies.
+subprocess.run([sys.executable, "-I", "/probe/check_ci_security.py", "bootstrap"], check=True)
+
 # These two package sets must never share a mount in the build container.
 wheels, original, inputs = map(Path, sys.argv[1:])
 lock = (inputs / "fixture.txt").read_text()
@@ -14,10 +17,6 @@ parts = re.split(r"(?m)(?=^[a-zA-Z0-9])", lock)
 sources = {
     "pyric": "08/64/a99f27d3b4347486c7bfc0aa516016c46dc4c0f380ffccbd742a61af1eda/PyRIC-0.1.6.3.tar.gz",
 }
-if (inputs / "constraints.txt").exists():
-    sources["habluetooth"] = (
-        "fe/45/726ea93f1614cedc4554d4bac9d511acd2020ecdfc677ebad4917210c70e/habluetooth-7.2.2.tar.gz"
-    )
 origin = "25/de/a82acf93bdcca0c79ccff25ef0c6868d24ccbc2e72f21fae39c8cabce4f1/orjson-3.13.0-cp314-cp314-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
 
 
@@ -69,8 +68,6 @@ cmd = [
     "-r",
     str(inputs / "build.txt"),
 ]
-if (inputs / "typing.txt").exists():
-    cmd.extend(["-r", str(inputs / "typing.txt")])
 subprocess.run(cmd, check=True)
 if list(wheels.glob("orjson-*")):
     raise SystemExit("Original package leaked into build inputs")

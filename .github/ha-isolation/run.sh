@@ -1,29 +1,40 @@
 #!/bin/bash
-# Draft-only isolation experiment. No repository credentials enter any container.
+# Never mount the checkout, Git credentials or shared caches in the containers.
 set -euo pipefail
-root=$(mktemp -d "$RUNNER_TEMP/orjson-probe.XXXXXXXX")
-mkdir "$root"/{inputs,fixture,empty,origin,packages,probe,source}
-touch "$root/blank"
-git archive HEAD | tar -x -C "$root/source"
-cp .github/orjson-probe/* scripts/check_ci_security.py "$root/probe/"
+[[ $# == 1 && ${HA_VERSION:-} == 2026.12.2 && ${UV_OFFLINE:-} == true ]] || exit 2
 case "$1" in
     ci|ci-current) ;;
     *) exit 2 ;;
 esac
-uv export --directory ci --quiet --offline --locked --only-group build \
+
+root=$(mktemp -d "${RUNNER_TEMP:?}/ha-isolation.XXXXXXXX")
+trap 'rm -rf -- "$root"' EXIT
+mkdir "$root"/{inputs,fixture,empty,origin,packages,probe,source}
+touch "$root/blank"
+# Record the actual checkout, including GitHub's prospective merge tree.
+printf 'Verified input revision %s tree %s role %s\n' "$(git rev-parse HEAD)" "$(git rev-parse 'HEAD^{tree}')" "$1"
+git archive HEAD | tar -x -C "$root/source"
+cp "$root/source/.github/ha-isolation/"{build.sh,check.py,fetch.py,original.sh,suite.sh} \
+    "$root/source/scripts/check_ci_security.py" "$root/probe/"
+uv export --directory "$root/source/ci" --quiet --locked --offline --no-cache --only-group build \
     --no-emit-project --format requirements.txt --output-file "$root/inputs/build.txt"
-uv export --directory ci --quiet --offline --locked --only-group "$1" \
+uv export --directory "$root/source/ci" --quiet --locked --offline --no-cache --only-group "$1" \
     --no-emit-project --format requirements.txt --output-file "$root/inputs/fixture.txt"
 
 image='python:3.14.11-trixie@sha256:40c1ebb9cd00eeb3d5d741f460f7dadeda104d878ea6ee80d3168273e37096f5'
+# Stop for review when setup-python selects a newer security patch.
+[[ $(python -I -S -c 'import platform; print(platform.python_version())') == 3.14.11 ]] || {
+    echo "Review the pinned Python image against the runner patch" >&2
+    exit 1
+}
 docker pull "$image"
 private="rw,exec,nosuid,nodev,mode=0700,uid=$(id -u),gid=$(id -g)"
 common=(docker run --rm --pull=never --read-only --user "$(id -u):$(id -g)"
     --cap-drop=ALL --security-opt=no-new-privileges:true --pids-limit=512
     --tmpfs "/tmp:$private,size=3g"
-    -e HOME=/tmp -e PIP_DISABLE_PIP_VERSION_CHECK=1 -e PIP_NO_CACHE_DIR=1
+    -e HOME=/tmp -e UV_OFFLINE=true -e PIP_DISABLE_PIP_VERSION_CHECK=1 -e PIP_NO_CACHE_DIR=1
     -e PYTHONDONTWRITEBYTECODE=1 -v "$root/probe:/probe:ro")
-offline=("${common[@]}" --network=none -e UV_OFFLINE=true -e PIP_NO_INDEX=1)
+offline=("${common[@]}" --network=none -e PIP_NO_INDEX=1)
 
 echo "Acquire hash-locked inputs without running source builds"
 "${common[@]}" -v "$root/inputs:/inputs:ro" -v "$root/packages:/packages" \
@@ -62,6 +73,7 @@ reject "hook" "${mask[@]}" -v "$root/blank:$site/meteorjson_orjson_startup.pth:r
 reject "staging or cache" "${mask[@]}" -v "$root/empty:/packages:ro"
 reject "native copy" "${mask[@]}" -v "$root$site/orjson/orjson.cpython-314-x86_64-linux-gnu.so:/tmp/copy.dat:ro"
 
-echo "Run the full suite offline. This result is not a release decision."
-"${testbox[@]}" "${mask[@]}" -v "$root/source:/source:ro" \
-    "$image" bash /probe/suite.sh "$1"
+echo "Run the full suite offline for $1 on HA $HA_VERSION"
+"${testbox[@]}" "${mask[@]}" -e HA_VERSION -v "$root/source:/source:ro" \
+    "$image" bash /probe/suite.sh
+printf 'Isolation suite complete for %s\n' "$1"

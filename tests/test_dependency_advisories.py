@@ -57,8 +57,12 @@ def locks(root, first="sample==1.0", second="sample==1.0"):
 
 def test_real_lock_inventory_includes_all_host_platforms():
     counts, packages = audit.locked_packages(audit.ROOT)
-    assert counts == {"ci/uv.lock": 159}
-    assert len(packages) == 159
+    assert counts == {"ci/uv.lock": 148}
+    assert len(packages) == 148
+    # The import hook does not remove the original distribution from the audit.
+    assert ("orjson", "3.13.0") in packages
+    assert ("meteorjson", "3.13.0") in packages
+    assert ("meteorjson-orjson", "0.1.0") in packages
     minimum = json.loads((audit.ROOT / "hacs.json").read_text())["homeassistant"]
     for ha_version in (minimum, locked_current_ha()):
         assert ("homeassistant", ha_version) in packages

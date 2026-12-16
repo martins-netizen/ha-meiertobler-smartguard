@@ -63,8 +63,8 @@ Home Assistant state and read permissions; changing a mode still requires the
 standard select action and its control permission. See the
 [response and YAML example](docs/AUTOMATION_EXAMPLES.md#discover-write-capabilities).
 The catalogue currently describes the HK60 operating-mode select. It does not
-expose arbitrary gateway parameters or add a new device write path. It requires
-Home Assistant Core **2026.11.0 or newer** and is absent from 0.7.2.
+expose arbitrary gateway parameters or add a new device write path. For the
+Core version required by each release, see the [compatibility table](docs/INSTALLATION.md).
 
 ## Downloads and entity defaults
 
@@ -96,7 +96,9 @@ separate Home Assistant configuration; they are not supplied by this integration
 
 ### New installation
 
-On **HA 2026.11 or later**, install **Meier Tobler SmartGuard** under
+Update Home Assistant Core to **2026.12.2 or newer** for the
+[security fix](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+Install **Meier Tobler SmartGuard** under
 **Settings → Marketplace**. Next, open **Connect to SmartGuard** to enter the
 gateway's hostname or IP address. If setup does not open automatically, use
 **Settings → Devices & services → Integrations → Add integration**. From **0.9.0**, select
@@ -135,11 +137,10 @@ rollback and removal.
 
 ## Compatibility and security
 
-- **Home Assistant Core 2026.11.0 or newer** from SmartGuard **0.8.0**. Earlier
-  supported Core releases shipped dependency versions with known vulnerabilities.
-  SmartGuard 0.7.2 supports HA 2026.9 and 2026.10. Update Core before installing
-  a SmartGuard release that requires 2026.11.0.
-- The protected Quality check runs the full suite on **HA 2026.11.0** and the
+- The next SmartGuard release and its blueprint require **Home Assistant
+  Core 2026.12.2 or newer**. Releases 0.8.0 through 0.10.0 declared a minimum
+  of 2026.11.0. See the [compatibility table](docs/INSTALLATION.md) for older versions.
+- The protected Quality check runs the full suite on **HA 2026.12.2** and the
   pinned current Core version. It also requires full statement and branch
   coverage, CodeQL and a clean audit of all locked packages. The Release Gate
   requires the current pin to match the latest stable Core release before it
@@ -246,10 +247,10 @@ die README der installierten Version; eine neuere GitHub-Dokumentation erscheint
 dort nach dem entsprechenden Integrationsupdate.
 
 **Installation über [Marketplace oder HACS](#new-installation).**
-Dieser Quellstand benötigt SmartGuard-Gerätetyp `1001` und Home Assistant Core
-**ab 2026.11.0**. Auf HA 2026.9 und 2026.10 ist SmartGuard 0.7.2 kompatibel.
-Aktualisiere zuerst Home Assistant, bevor du eine SmartGuard-Version mit der
-neuen Mindestanforderung installierst.
+Die nächste Version und die zugehörige Automationsvorlage benötigen
+SmartGuard-Gerätetyp `1001` und Home Assistant Core **ab 2026.12.2**.
+Aktualisiere zuerst Home Assistant. Die bisherige Mindestversion für
+SmartGuard 0.8.0 bis 0.10.0 war 2026.11.0.
 Die ungeschützte lokale HTTP-API gehört ausschliesslich in ein vertrauenswürdiges
 lokales Netzwerk. Unabhängiges Community-Projekt ohne Herstellerunterstützung.
 

@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   compatibility:
-    name: Tests (HA ${{ matrix.ha }})
+    name: Tests (${{ matrix.group }}, HA ${{ matrix.ha }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -29,9 +29,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - ha: "2026.11.0"
+          - ha: "2026.12.2"
             group: ci
-          - ha: "2026.12.0"
+          - ha: "2026.12.2"
             group: ci-current
     steps:
       - name: Check out repository

@@ -25,7 +25,7 @@ merged automatically.
 ## CI dependency updates
 
 The CI and Release Gate environment uses the official
-[`pytest-homeassistant`](https://github.com/home-assistant/core/tree/2026.11.0/packages/pytest-homeassistant)
+[`pytest-homeassistant`](https://github.com/home-assistant/core/tree/2026.12.2/packages/pytest-homeassistant)
 package. Keep the minimum fixture at the version advertised in `hacs.json`.
 Pin `ci-current` to the latest stable [Home Assistant Core release](https://github.com/home-assistant/core/releases/latest)
 and use its matching `pytest-homeassistant` version. Update the pin in
@@ -33,6 +33,13 @@ and use its matching `pytest-homeassistant` version. Update the pin in
 update both workflow matrices in the same reviewed pull request. Run the full
 Validate workflow on the release candidate. The protected **Quality** check
 requires both complete suites, CodeQL and the full dependency advisory audit.
+Keep both jobs when the versions match. Their names include the group so
+each run remains identifiable. When a newer stable Core ships, update only
+`ci-current` unless the minimum is also changing.
+
+Core 2026.12.2 [redirects imports of `orjson` to `meteorjson`](https://github.com/home-assistant/core/pull/197772)
+but still installs `orjson`. The lock audit checks all three distributions,
+including `meteorjson-orjson`. An active advisory still blocks Quality.
 
 The canonical validation project is [`ci/pyproject.toml`](ci/pyproject.toml)
 and its universal [`ci/uv.lock`](ci/uv.lock). The `ci` group contains the minimum
@@ -104,7 +111,7 @@ dependency inputs require at least **pip 26.2.2** and **certifi 2026.10.19**.
 The current environment and lockfile tooling require **uv 0.13.4**
 or newer following the
 [Python security guidance for the eMudhra incident](https://discuss.python.org/t/information-for-python-users-regarding-emudhra-emsign-ca-certificate-security-incident/109576).
-The HA 2026.11.0 environment requires uv 0.13.6 and the CI project constrains
+The HA 2026.12.2 environment requires uv 0.13.8 and the CI project constrains
 multidict to 6.9.1 or newer. Use the pinned, hash-checked pip install commands from
 [Validate](.github/workflows/validate.yml) in a virtual environment.
 Run `python -m pip check` and the installed security-baseline check before

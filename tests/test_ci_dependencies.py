@@ -148,6 +148,23 @@ def test_requirements_pin_and_hash_every_package(
 
 
 @pytest.mark.parametrize("workflow", ["validate", "release"])
+def test_fixture_jobs_are_distinct_even_when_core_versions_match(workflow: str) -> None:
+    """Keep both compatibility checks visible on a shared Core version."""
+    data = yaml.safe_load(
+        (ROOT / ".github/workflows" / f"{workflow}.yml").read_text(encoding="utf-8")
+    )
+    job = data["jobs"]["compatibility"]
+    assert "${{ matrix.group }}" in job["name"]
+    assert "${{ matrix.ha }}" in job["name"]
+    assert job["env"]["CI_GROUP"] == "${{ matrix.group }}"
+    assert job["env"]["HA_VERSION"] == "${{ matrix.ha }}"
+    assert sorted(row["group"] for row in job["strategy"]["matrix"]["include"]) == [
+        "ci",
+        "ci-current",
+    ]
+
+
+@pytest.mark.parametrize("workflow", ["validate", "release"])
 def test_ci_installation_enforces_hashes_and_source_allowlist(workflow: str) -> None:
     """All installs enforce hashes and permit a build only for pyric."""
     data = yaml.safe_load(

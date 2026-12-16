@@ -2,12 +2,14 @@
 
 [Back to the overview](../README.md)
 
-SmartGuard **0.8.0 and newer** require **Home Assistant Core 2026.11.0 or newer**.
-Update Core first if your version is older. Earlier Core versions shipped
-dependencies with known vulnerabilities.
+The next SmartGuard release and the blueprint on `main` require
+**Home Assistant Core 2026.12.2 or newer**. Update Core first to get the
+[JSON security fix](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
+The table lists the original requirements of earlier releases for reference.
 
 | SmartGuard version | Compatible HA Core | Circuit setup |
 | --- | --- | --- |
+| Next release (unreleased) | 2026.12.2 or newer | Choose HK50, HK60 or HK70 if detected |
 | 0.10.0 and 0.9.0 | 2026.11.0 or newer | Choose HK50, HK60 or HK70 if detected |
 | 0.8.0 | 2026.11.0 or newer | HK60 setup |
 | 0.7.2 | 2026.9.0 or newer | HK60 setup |

@@ -1,0 +1,46 @@
+name: Isolated HA dependency experiment
+
+on:
+  pull_request:
+    branches: ['ci/ha-minimum-2026.12.2']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orjson-probe-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'ci/orjson-isolation-probe-20261216' &&
+      github.event.pull_request.base.sha == '85fe758be9b2c2a4065663ce0f10202bfb7466a4'
+    name: Offline isolation (${{ matrix.role }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        role: [ci, ci-current]
+    steps:
+      - name: Check out the exact draft commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Select the Python series required for offline uv export
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14"
+          check-latest: true
+      - name: Set up locked uv without a shared cache
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version-file: ci/uv.lock
+          enable-cache: false
+      - name: Run isolated build, negative controls and full tests
+        env:
+          ROLE: ${{ matrix.role }}
+        run: bash .github/orjson-probe/run.sh "$ROLE"

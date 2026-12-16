@@ -21,6 +21,9 @@ jobs:
       UV_OFFLINE: "true"
       CI_GROUP: ${{ matrix.group }}
       HA_VERSION: ${{ matrix.ha }}
+    outputs:
+      minimum: ${{ steps.isolation.outputs.minimum }}
+      current: ${{ steps.isolation.outputs.current }}
     strategy:
       fail-fast: false
       matrix:
@@ -47,15 +50,41 @@ jobs:
           version-file: ci/uv.lock
           enable-cache: false
       - name: Verify isolation and run the full suite offline
+        id: isolation
         run: bash .github/ha-isolation/run.sh "$CI_GROUP"
 
   advisories:
     name: Release dependency advisories
+    needs: compatibility
+    # A broken matrix must still run the full audit. It cannot claim an exception.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       UV_OFFLINE: "true"
     steps:
+      - name: Read commit review metadata before checkout
+        id: review
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
+        env:
+          REVIEW_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          # Never execute repository code with this token. No redirects or pagination.
+          [[ "$REVIEW_SHA" =~ ^[0-9a-f]{40}$ ]]
+          out="$RUNNER_TEMP/commit-review.json"
+          url="https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$REVIEW_SHA/comments?per_page=100"
+          if code=$(curl -q -fsS --proto '=https' --max-time 20 --max-filesize 1048576 \
+              -H @- -H 'Accept: application/vnd.github+json' \
+              -o "$out" -w '%{http_code}' "$url" <<< "Authorization: Bearer $GH_TOKEN") && [[ "$code" == 200 ]]; then
+            digest=$(sha256sum "$out" | cut -d ' ' -f 1)
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+            echo "Read review metadata for $REVIEW_SHA"
+          else
+            rm -f -- "$out"
+            echo "Review metadata unavailable. Only a clean audit can pass."
+          fi
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -83,7 +112,25 @@ jobs:
           --require-hashes --only-binary=:all: --no-deps
           -r "$RUNNER_TEMP/smartguard-audit.txt"
       - name: Audit every locked package and platform
-        run: python -m scripts.check_dependency_advisories --json > "$RUNNER_TEMP/smartguard-dependency-audit.json"
+        env:
+          REVIEW_DIGEST: ${{ steps.review.outputs.digest }}
+          MATRIX_RESULT: ${{ needs.compatibility.result }}
+          MINIMUM_RECEIPT: ${{ needs.compatibility.outputs.minimum }}
+          CURRENT_RECEIPT: ${{ needs.compatibility.outputs.current }}
+          REVIEW_ACTOR: ${{ github.triggering_actor }}
+        shell: bash
+        run: |
+          status=0
+          python -m scripts.check_dependency_advisories --json > "$RUNNER_TEMP/smartguard-dependency-audit.json" || status=$?
+          if [[ "$status" == 0 ]]; then
+            exit 0
+          fi
+          echo "Full advisory audit exited with $status"
+          [[ "$status" == 1 ]] || exit "$status"
+          CHECKED_SHA="$(git rev-parse HEAD)"
+          CHECKED_TREE="$(git rev-parse 'HEAD^{tree}')"
+          export CHECKED_SHA CHECKED_TREE
+          python -I -S scripts/check_isolation_review.py "$RUNNER_TEMP/smartguard-dependency-audit.json"
 
   release-gate:
     name: Validate release candidate

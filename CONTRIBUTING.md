@@ -39,7 +39,8 @@ each run remains identifiable. When a newer stable Core ships, update only
 
 Core 2026.12.2 [redirects imports of `orjson` to `meteorjson`](https://github.com/home-assistant/core/pull/197772)
 but still installs `orjson`. The lock audit checks all three distributions,
-including `meteorjson-orjson`. An active advisory still blocks Quality.
+including `meteorjson-orjson`. The [temporary fixture review](#temporary-review-of-the-isolated-ha-fixture)
+describes the only result eligible for a separate owner decision.
 
 The canonical validation project is [`ci/pyproject.toml`](ci/pyproject.toml)
 and its universal [`ci/uv.lock`](ci/uv.lock). The `ci` group contains the minimum
@@ -148,7 +149,8 @@ multidict to 6.9.1 or newer. The isolated suite runs `python -m pip check`,
 `uv pip check` and the installed security baseline before tests. Compatibility jobs enforce `UV_OFFLINE=true` throughout; sockets are
 allowed only to the local test server. The separate advisory job queries fixed
 PyPI HTTPS metadata for every registry package/version pair, including both
-fixtures and all platforms. Any active advisory or unknown result fails Quality.
+fixtures and all platforms. The scanner fails on any active advisory or
+unknown result.
 See [the full baseline](docs/CI_SECURITY_BASELINE.md) for scope and review steps.
 
 The test and coverage steps run inside each isolated container.
@@ -163,6 +165,44 @@ python scripts/check_quality_coverage.py
 Configuration forms use Home Assistant's probatio schema types. Keep the saved
 host suggestion covered when updating the test baseline.
 
+## Temporary review of the isolated HA fixture
+
+The scanner still reports failure and exits with status 1 for the four active
+findings `PYSEC-2026-4403` through `PYSEC-2026-4406` on `orjson==3.13.0`.
+Validate can consider a separate owner decision on exactly this result for an
+owner-authored same-repository PR into `main` or a push to `main`. The tag-triggered Release
+Gate needs its own decision. Scheduled or manual runs and the daily dependency
+audit have no exception. The first attempt remains blocked. Changed findings,
+unknowns, failed tests or missing evidence block the exception. A clean audit
+needs no decision. The job waits for both test roles and still scans the lock
+if a role fails.
+
+1. Independently inspect the exact PR head and base or pushed revision, tested
+   commit and tree, workflow and scripts. A PR can change its own checks.
+   Compare the full inventory with `ci/uv.lock`. Verify that both `ci` and
+   `ci-current` passed all five negative controls and both sets of runtime
+   checks. Include [CVE-2026-120505](https://www.kb.cert.org/vuls/id/691395)
+   in the assessment even though it is absent from the four PyPI records.
+2. Only if the repository owner accepts that residual test risk, use the
+   exact decision text shown under **Review candidate**. The owner must post
+   it as a new top-level [commit comment](https://docs.github.com/en/rest/commits/comments#list-commit-comments)
+   on the PR head commit, the pushed commit or the commit identified by the
+   tag. Issue comments, PR reviews, inline comments and edited decisions do
+   not qualify. The job reads GitHub metadata before checkout with its existing
+   read-only token. If the lookup fails, only a clean audit can pass.
+3. As the owner, select [Re-run all jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
+   on the same run. The decision covers only the next attempt for that
+   repository, event, ref and exact source. Retrying failed jobs alone
+   cannot supply fresh evidence for both roles. The full audit runs again.
+
+The decision and test evidence must be less than 24 hours old. The exception
+ends at **2026-12-29 23:00 UTC**. Missing or ambiguous approval blocks it.
+To withdraw a decision, remove the comment. Completed GitHub checks retain
+their historical status. Recheck the evidence, comment and deadline before
+merging or publishing. The actual merge commit and tag run require separate
+assessments. This decision gives no permission to merge, tag, publish or
+change a running HA installation.
+
 ## Release candidates
 
 Release metadata must use the same stable version in `manifest.json` and
@@ -171,8 +211,8 @@ Release metadata must use the same stable version in `manifest.json` and
 
 Before tagging, run `python3 scripts/check_release_ha.py` on the selected
 commit and follow the [release checklist](docs/RELEASE_CHECKLIST.md). Pushing
-the tag runs the read-only Release Gate. After both test suites and the audit
-succeed, the Gate checks the official Core release again. A stale pin or an
+the tag runs the read-only Release Gate. After both test suites and the
+advisory job succeed, the Gate checks the official Core release again. A stale pin or an
 unavailable or invalid response stops packaging. A successful run uploads a
 deterministic ZIP and SHA-256 checksum. Publication requires separate review.
 

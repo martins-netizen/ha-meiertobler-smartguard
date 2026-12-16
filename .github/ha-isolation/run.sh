@@ -77,3 +77,13 @@ echo "Run the full suite offline for $1 on HA $HA_VERSION"
 "${testbox[@]}" "${mask[@]}" -e HA_VERSION -v "$root/source:/source:ro" \
     "$image" bash /probe/suite.sh
 printf 'Isolation suite complete for %s\n' "$1"
+# Only the host can publish these receipts. A failed command exits before here.
+case "$1" in
+    ci) output=minimum ;;
+    ci-current) output=current ;;
+    *) exit 2 ;;
+esac
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+    printf '%s=%s:%s:%s:%s:%s:%s\n' "$output" "$1" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" \
+        "$(git rev-parse HEAD)" "$(git rev-parse 'HEAD^{tree}')" "$(date -u +%s)" >> "$GITHUB_OUTPUT"
+fi

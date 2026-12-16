@@ -444,7 +444,23 @@ def test_ci_requires_advisories_and_daily_job_uses_identical_audit_steps():
         assert (subprocess.run(["bash", "-c", step["run"]], env=env).returncode == 0) is (result == "success")
     assert step["env"]["ADVISORIES_RESULT"] == "${{ needs.advisories.result }}"
     assert ci["permissions"] == daily["permissions"] == {"contents": "read"}
-    assert ci["jobs"]["advisories"]["steps"] == daily["jobs"]["advisories"]["steps"]
+    regular = ci["jobs"]["advisories"]
+    assert regular["needs"] == "compatibility" and regular["if"] == "${{ !cancelled() }}"
+    steps = regular["steps"]
+    original = daily["jobs"]["advisories"]["steps"]
+    # Same bootstrap, parser and full scan. Only the regular job can evaluate a receipt.
+    assert steps[1:-1] == original[:-1]
+    assert steps[0]["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "github.token" not in str(steps[1:]) and "github.token" not in str(original)
+    assert "check_isolation_review" not in str(original)
+    assert steps[-1]["name"] == original[-1]["name"]
+    assert original[-1]["run"] + " || status=$?" in steps[-1]["run"]
+    assert original[-1]["run"].startswith("python -m scripts.check_dependency_advisories --json > ")
+    assert steps[-1]["run"].count("python -m scripts.check_dependency_advisories") == 1
+    assert steps[-1]["run"].rstrip().endswith(
+        "python -I -S scripts/check_isolation_review.py " + original[-1]["run"].split(" > ")[1]
+    )
+    assert not any(step.get("continue-on-error") for step in steps)
     assert ci["jobs"]["advisories"]["timeout-minutes"] == 15
     assert ci["jobs"]["compatibility"]["env"]["UV_OFFLINE"] == "true"
     trigger = daily.get("on", daily.get(True))

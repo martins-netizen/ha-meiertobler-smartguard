@@ -19,7 +19,7 @@ WORKFLOW = "validate"
 ROLES = ("ci", "ci-current")
 # Canonical SHA-256 of the entire independently reviewed failed report except its time.
 # This includes all platform selections, versions, lock owners and advisory IDs.
-AUDIT = "b54554d41a60179e6d782233468b9832b156c0e9736715fab51d4de1bde22b48"
+AUDIT = "96ea8b048ae8253b3dc0cb06b3bc7eb82b8e0adb9c47da49f361699f179b58d6"
 START = datetime(2026, 12, 16, tzinfo=UTC)
 STOP = datetime(2026, 12, 29, 23, tzinfo=UTC)
 DAY = timedelta(hours=24)

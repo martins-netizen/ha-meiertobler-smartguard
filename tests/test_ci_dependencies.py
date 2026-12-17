@@ -283,6 +283,11 @@ def test_updater_keeps_the_coordinated_home_assistant_baseline() -> None:
     python = next(item for item in updates if item["package-ecosystem"] == "uv")
     assert python["directory"] == "/ci"
     assert python["versioning-strategy"] == "lockfile-only"
+    assert python["allow"] == [{"dependency-type": "all"}]
+    assert python["groups"] == {
+        "python-ci": {"applies-to": "version-updates", "patterns": ["*"]},
+        "python-ci-security": {"applies-to": "security-updates", "patterns": ["*"]},
+    }
     assert not python.get("ignore")
     assert python["open-pull-requests-limit"] > 0
     assert not list((ROOT / ".github").glob("requirements-*.in"))

@@ -7,9 +7,9 @@ Meier Tobler SmartGuard > Entities**.
 
 ## Discover write capabilities
 
-This action is available from SmartGuard **0.8.0** and requires HA Core
-**2026.11.0 or newer**. It is absent from 0.7.2. Check the installed version and
-[release notes](RELEASE_NOTES_0.8.0.md) before using it in an automation.
+SmartGuard [0.8.0](RELEASE_NOTES_0.8.0.md) introduced this action.
+The blueprint on `main` requires **HA Core 2026.12.2 or newer**.
+Check the [compatibility table](INSTALLATION.md) for earlier releases.
 
 Choose **Meier Tobler SmartGuard: Get write capabilities** in **Settings > Tools
 > Actions** and select a configured gateway. You can also search by action ID:

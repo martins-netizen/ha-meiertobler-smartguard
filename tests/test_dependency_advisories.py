@@ -57,8 +57,12 @@ def locks(root, first="sample==1.0", second="sample==1.0"):
 
 def test_real_lock_inventory_includes_all_host_platforms():
     counts, packages = audit.locked_packages(audit.ROOT)
-    assert counts == {"ci/uv.lock": 159}
-    assert len(packages) == 159
+    assert counts == {"ci/uv.lock": 148}
+    assert len(packages) == 148
+    # The import hook does not remove the original distribution from the audit.
+    assert ("orjson", "3.13.0") in packages
+    assert ("meteorjson", "3.13.0") in packages
+    assert ("meteorjson-orjson", "0.1.0") in packages
     minimum = json.loads((audit.ROOT / "hacs.json").read_text())["homeassistant"]
     for ha_version in (minimum, locked_current_ha()):
         assert ("homeassistant", ha_version) in packages
@@ -440,7 +444,23 @@ def test_ci_requires_advisories_and_daily_job_uses_identical_audit_steps():
         assert (subprocess.run(["bash", "-c", step["run"]], env=env).returncode == 0) is (result == "success")
     assert step["env"]["ADVISORIES_RESULT"] == "${{ needs.advisories.result }}"
     assert ci["permissions"] == daily["permissions"] == {"contents": "read"}
-    assert ci["jobs"]["advisories"]["steps"] == daily["jobs"]["advisories"]["steps"]
+    regular = ci["jobs"]["advisories"]
+    assert regular["needs"] == "compatibility" and regular["if"] == "${{ !cancelled() }}"
+    steps = regular["steps"]
+    original = daily["jobs"]["advisories"]["steps"]
+    # Same bootstrap, parser and full scan. Only the regular job can evaluate a receipt.
+    assert steps[1:-1] == original[:-1]
+    assert steps[0]["env"]["GH_TOKEN"] == "${{ github.token }}"
+    assert "github.token" not in str(steps[1:]) and "github.token" not in str(original)
+    assert "check_isolation_review" not in str(original)
+    assert steps[-1]["name"] == original[-1]["name"]
+    assert original[-1]["run"] + " || status=$?" in steps[-1]["run"]
+    assert original[-1]["run"].startswith("python -m scripts.check_dependency_advisories --json > ")
+    assert steps[-1]["run"].count("python -m scripts.check_dependency_advisories") == 1
+    assert 'expiry=$(python -I -S scripts/check_isolation_review.py)' in steps[-1]["run"]
+    assert steps[-1]["id"] == "audit"
+    assert regular["outputs"]["decision"] == "${{ steps.audit.outputs.decision }}"
+    assert not any(step.get("continue-on-error") for step in steps)
     assert ci["jobs"]["advisories"]["timeout-minutes"] == 15
     assert ci["jobs"]["compatibility"]["env"]["UV_OFFLINE"] == "true"
     trigger = daily.get("on", daily.get(True))

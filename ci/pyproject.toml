@@ -10,14 +10,14 @@ ci = [
   "pip>=26.2.2",
   "pytest-cov",
   # Keep the fixture and advertised HA minimum aligned in a reviewed change.
-  "pytest-homeassistant==2026.11.0",
+  "pytest-homeassistant==2026.12.2",
   "ruff",
 ]
 ci-current = [
   "mypy",
   "pip>=26.2.2",
   "pytest-cov",
-  "pytest-homeassistant==2026.12.0",
+  "pytest-homeassistant==2026.12.2",
   "ruff",
 ]
 build = ["pip>=26.2.2", "setuptools", "wheel"]

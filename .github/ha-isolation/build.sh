@@ -1,0 +1,13 @@
+#!/bin/bash
+# No network, checkout, shared caches or original wheel are mounted here.
+set -euo pipefail
+python -I -S /probe/check.py network
+python -I /probe/check_ci_security.py bootstrap
+[[ ! -e /origin ]]
+python -I -m venv /fixture
+py=/fixture/bin/python
+install=("$py" -I -m pip install --no-index --no-cache-dir --find-links=/packages --require-hashes --no-deps)
+# PyRIC is the only source exception, built using pre-installed locked tools.
+"${install[@]}" --only-binary=:all: -r /inputs/build.txt
+"${install[@]}" --only-binary=:all: --no-binary=pyric --no-build-isolation -r /packages/fixture.txt
+"$py" -I -S /probe/check.py built

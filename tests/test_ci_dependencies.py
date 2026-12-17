@@ -148,32 +148,100 @@ def test_requirements_pin_and_hash_every_package(
 
 
 @pytest.mark.parametrize("workflow", ["validate", "release"])
-def test_ci_installation_enforces_hashes_and_source_allowlist(workflow: str) -> None:
-    """All installs enforce hashes and permit a build only for pyric."""
+def test_fixture_jobs_are_distinct_even_when_core_versions_match(workflow: str) -> None:
+    """Keep both compatibility checks visible on a shared Core version."""
     data = yaml.safe_load(
         (ROOT / ".github/workflows" / f"{workflow}.yml").read_text(encoding="utf-8")
     )
-    steps = data["jobs"]["compatibility"]["steps"]
-    installs = [step["run"] for step in steps if "pip install" in step.get("run", "")]
-    assert len(installs) == 2
-    for command in installs:
-        assert "--require-hashes" in command
-        assert "--only-binary=:all:" in command
-    assert '-r "$RUNNER_TEMP/smartguard-build.txt"' in installs[0]
-    assert "--no-binary" not in installs[0]
-    assert '-r "$RUNNER_TEMP/smartguard-ci.txt"' in installs[1]
-    assert "--no-binary=pyric" in installs[1].split()
-    assert "--no-build-isolation" in installs[1]
-    assert "--no-deps" in installs[1]
-    assert any(step.get("run") == "python -m pip check" for step in steps)
-    exports = [step["run"] for step in steps if "uv export" in step.get("run", "")]
-    assert len(exports) == 1
-    assert exports[0].count("--locked --offline") == 2
-    assert "--only-group build" in exports[0]
-    assert '--only-group "$CI_GROUP"' in exports[0]
-    assert "--no-hashes" not in exports[0]
-    setup = next(step for step in steps if "setup-uv@" in step.get("uses", ""))
-    assert setup["with"]["version-file"] == "ci/uv.lock"
+    job = data["jobs"]["compatibility"]
+    assert "${{ matrix.group }}" in job["name"]
+    assert "${{ matrix.ha }}" in job["name"]
+    assert job["env"]["CI_GROUP"] == "${{ matrix.group }}"
+    assert job["env"]["HA_VERSION"] == "${{ matrix.ha }}"
+    assert sorted(row["group"] for row in job["strategy"]["matrix"]["include"]) == [
+        "ci",
+        "ci-current",
+    ]
+
+
+@pytest.mark.parametrize("workflow", ["validate", "release"])
+def test_compatibility_always_runs_the_isolated_suite(workflow: str) -> None:
+    """Both gates run the same script on the event checkout with no token or cache."""
+    data = yaml.safe_load((ROOT / ".github/workflows" / f"{workflow}.yml").read_text())
+    job = data["jobs"]["compatibility"]
+    assert job["env"]["UV_OFFLINE"] == "true"
+    assert job["runs-on"] == "ubuntu-24.04"
+    checkout, python, bootstrap, setup, suite = job["steps"]
+    for item in (job, *job["steps"]):
+        assert "if" not in item and "continue-on-error" not in item
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert checkout["with"] == {"persist-credentials": False}
+    assert "cache" not in python["with"]
+    assert bootstrap["run"] == "python scripts/check_ci_security.py bootstrap"
+    assert setup["uses"].startswith("astral-sh/setup-uv@")
+    assert setup["with"] == {"version-file": "ci/uv.lock", "enable-cache": False}
+    assert suite["run"] == 'bash .github/ha-isolation/run.sh "$CI_GROUP"'
+
+
+ISOLATION = ROOT / ".github/ha-isolation"
+
+
+def test_ci_installation_enforces_hashes_and_source_allowlist() -> None:
+    """Follow the actual export, acquisition, build and isolated install commands."""
+    run = (ISOLATION / "run.sh").read_text()
+    assert "git archive HEAD" in run
+    assert run.count("uv export ") == run.count("--locked --offline --no-cache") == 2
+    assert "--only-group build" in run and '--only-group "$1"' in run
+    assert "--no-hashes" not in run
+    fetch = (ISOLATION / "fetch.py").read_text()
+    assert all(flag in fetch for flag in ("--require-hashes", "--no-deps", "--only-binary=:all:"))
+    build = (ISOLATION / "build.sh").read_text().splitlines()
+    install = next(line for line in build if line.startswith("install=("))
+    for flag in ("--no-index", "--no-cache-dir", "--require-hashes", "--no-deps"):
+        assert flag in install
+    assert [line for line in build if line.startswith('"${install[@]}"')] == [
+        '"${install[@]}" --only-binary=:all: -r /inputs/build.txt',
+        '"${install[@]}" --only-binary=:all: --no-binary=pyric --no-build-isolation -r /packages/fixture.txt',
+    ]
+    original = (ISOLATION / "original.sh").read_text()
+    assert original.index("sha256sum -c -") < original.index("python -I -m pip install") < original.rindex("sha256sum -c -")
+    assert "--only-binary :all: --no-index --no-deps --no-compile --no-cache-dir" in original
+
+
+def test_isolation_and_full_coverage_bracket_the_suite() -> None:
+    """Require negative controls and pre/post checks in the same offline test job."""
+    run = (ISOLATION / "run.sh").read_text()
+    assert 'offline=("${common[@]}" --network=none -e PIP_NO_INDEX=1)' in run
+    assert 'testbox=("${offline[@]}" -v "$root/fixture:/fixture:ro"' in run
+    assert 'mask=(-v "$root/empty:$site/orjson:ro")' in run
+    assert '"${testbox[@]}" "${mask[@]}" -e HA_VERSION -v "$root/source:/source:ro"' in run
+    for reason in ("original visible", "metadata missing", "hook", "staging or cache", "native copy"):
+        assert run.index(f'reject "{reason}"') < run.index("bash /probe/suite.sh")
+    suite = (ISOLATION / "suite.sh").read_text()
+    before, after = suite.split("python -m pytest -q")
+    for section in (before, after):
+        assert section.index("python -I -S /probe/check.py preflight") < section.index("python -I /probe/check.py runtime")
+    assert "python -m pip check" in before and "uv pip check" in before
+    assert 'python scripts/check_ci_security.py installed --ha-version "$HA_VERSION"' in before
+    assert "python scripts/validate.py" in before
+    assert "python -m ruff check ." in before and "python -m mypy" in before
+    assert "--disable-socket --allow-hosts=127.0.0.1,::1" in after
+    assert "--cov=custom_components/meiertobler_smartguard" in after
+    assert after.index("--cov-fail-under=100") < after.index("python scripts/check_quality_coverage.py")
+
+
+@pytest.mark.parametrize(
+    ("group", "ha", "offline"),
+    [("build", "2026.12.2", "true"), ("ci", "2026.12.1", "true"), ("ci-current", "2026.12.2", "false")],
+)
+def test_isolation_rejects_unreviewed_inputs(group: str, ha: str, offline: str) -> None:
+    """Fail before export, network or Docker access, even without a runner workspace."""
+    result = subprocess.run(
+        ["bash", str(ISOLATION / "run.sh"), group],
+        env={"HA_VERSION": ha, "UV_OFFLINE": offline},
+        check=False,
+    )
+    assert result.returncode == 2
 
 
 def test_home_assistant_lock_matches_minimum_and_fixture(
@@ -236,11 +304,11 @@ def test_protected_quality_check_requires_compatibility() -> None:
             env[key] = result
             process = subprocess.run(["bash", "-c", gate["run"]], env=env, check=False)
             assert (process.returncode == 0) is (result == "success")
-    assert any(
-        "python -m pytest" in step.get("run", "")
-        and "--cov-fail-under=100" in step["run"] and not step.get("if")
-        for step in jobs["compatibility"]["steps"]
-    )
+    step = jobs["compatibility"]["steps"][-1]
+    assert step["run"] == 'bash .github/ha-isolation/run.sh "$CI_GROUP"'
+    assert "if" not in step
+    suite = (ROOT / ".github/ha-isolation/suite.sh").read_text()
+    assert "python -m pytest" in suite and "--cov-fail-under=100" in suite
     assert jobs["codeql"]["name"] == "Analyze Python"
     assert jobs["codeql"]["permissions"] == {"contents": "read", "security-events": "write"}
     for name, job in jobs.items():

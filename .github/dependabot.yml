@@ -26,8 +26,15 @@ updates:
       timezone: Europe/Zurich
     open-pull-requests-limit: 5
     versioning-strategy: lockfile-only
+    allow:
+      - dependency-type: all
     groups:
       python-ci:
+        applies-to: version-updates
+        patterns:
+          - "*"
+      python-ci-security:
+        applies-to: security-updates
         patterns:
           - "*"
     labels:

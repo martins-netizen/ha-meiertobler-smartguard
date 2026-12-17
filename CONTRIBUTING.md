@@ -52,12 +52,13 @@ The shared `build` group contains preinstalled build tools. HA supplies compatib
 pytest, pytest-asyncio, aiohttp, yarl and uv through its dependency graph.
 Security constraints retain the certifi, multidict and uv minimums.
 
-Dependabot uses native uv lockfile updates with `versioning-strategy:
-lockfile-only`. Weekly update PRs stay inside the reviewed manifest constraints;
-the exact HA fixture pins therefore change only with a coordinated baseline
-review. Alerts remain enabled and no dependency is ignored. A security fix that
-requires relaxing an HA pin needs a reviewed HA/fixture baseline change; this
-policy cannot make an incompatible version safe to install.
+Dependabot checks both direct and transitive dependencies in `ci/uv.lock`.
+It groups weekly version updates under `python-ci` and eligible security
+updates separately under `python-ci-security`. The `lockfile-only` strategy
+preserves the reviewed HA fixture pins in `ci/pyproject.toml`.
+No dependency is excluded. If a fix requires a different HA version, update
+the HA and test fixture pins together in a separate review. When the package
+inventory changes, verify the full audit before updating its review digest.
 
 Keep the validation manifest and lockfile together in `ci/`. Workflow YAML and
 `dependabot.yml` retain their standard locations under `.github/`. The separate

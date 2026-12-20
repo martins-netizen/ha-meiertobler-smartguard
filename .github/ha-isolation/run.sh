@@ -1,9 +1,9 @@
 #!/bin/bash
 # Never mount the checkout, Git credentials or shared caches in the containers.
 set -euo pipefail
-[[ $# == 1 && ${HA_VERSION:-} == 2026.12.2 && ${UV_OFFLINE:-} == true ]] || exit 2
-case "$1" in
-    ci|ci-current) ;;
+[[ $# == 1 && ${UV_OFFLINE:-} == true ]] || exit 2
+case "$1:${HA_VERSION:-}" in
+    ci:2026.12.2|ci-current:2026.12.3) ;;
     *) exit 2 ;;
 esac
 

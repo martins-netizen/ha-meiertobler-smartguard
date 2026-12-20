@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import runpy
 import shutil
 import subprocess
 import sys
@@ -148,8 +149,8 @@ def test_requirements_pin_and_hash_every_package(
 
 
 @pytest.mark.parametrize("workflow", ["validate", "release"])
-def test_fixture_jobs_are_distinct_even_when_core_versions_match(workflow: str) -> None:
-    """Keep both compatibility checks visible on a shared Core version."""
+def test_fixture_jobs_match_their_roles(workflow: str) -> None:
+    """Keep each job visible and bind it to its own Core pin."""
     data = yaml.safe_load(
         (ROOT / ".github/workflows" / f"{workflow}.yml").read_text(encoding="utf-8")
     )
@@ -158,9 +159,10 @@ def test_fixture_jobs_are_distinct_even_when_core_versions_match(workflow: str) 
     assert "${{ matrix.ha }}" in job["name"]
     assert job["env"]["CI_GROUP"] == "${{ matrix.group }}"
     assert job["env"]["HA_VERSION"] == "${{ matrix.ha }}"
-    assert sorted(row["group"] for row in job["strategy"]["matrix"]["include"]) == [
-        "ci",
-        "ci-current",
+    minimum = json.loads((ROOT / "hacs.json").read_text())["homeassistant"]
+    assert job["strategy"]["matrix"]["include"] == [
+        {"ha": minimum, "group": "ci"},
+        {"ha": locked_current_ha(), "group": "ci-current"},
     ]
 
 
@@ -232,7 +234,13 @@ def test_isolation_and_full_coverage_bracket_the_suite() -> None:
 
 @pytest.mark.parametrize(
     ("group", "ha", "offline"),
-    [("build", "2026.12.2", "true"), ("ci", "2026.12.1", "true"), ("ci-current", "2026.12.2", "false")],
+    [
+        ("build", "2026.12.2", "true"),
+        ("ci", "2026.12.1", "true"),
+        ("ci", "2026.12.3", "true"),
+        ("ci-current", "2026.12.2", "true"),
+        ("ci-current", "2026.12.3", "false"),
+    ],
 )
 def test_isolation_rejects_unreviewed_inputs(group: str, ha: str, offline: str) -> None:
     """Fail before export, network or Docker access, even without a runner workspace."""
@@ -242,6 +250,26 @@ def test_isolation_rejects_unreviewed_inputs(group: str, ha: str, offline: str) 
         check=False,
     )
     assert result.returncode == 2
+
+
+@pytest.mark.parametrize(
+    ("ha", "core", "fixture", "reason"),
+    [
+        ("2026.12.1", "2026.12.1", "2026.12.1", "HA version"),
+        ("2026.12.2", "2026.12.3", "2026.12.2", "homeassistant"),
+        ("2026.12.3", "2026.12.3", "2026.12.2", "pytest-homeassistant"),
+    ],
+)
+def test_runtime_rejects_unreviewed_or_mixed_versions(
+    monkeypatch: pytest.MonkeyPatch, ha: str, core: str, fixture: str, reason: str
+) -> None:
+    """Reject mismatched distributions before exercising the JSON imports."""
+    probe = runpy.run_path(str(ISOLATION / "check.py"))
+    versions = {"homeassistant": core, "pytest-homeassistant": fixture}
+    monkeypatch.setenv("HA_VERSION", ha)
+    monkeypatch.setattr(probe["metadata"], "version", versions.__getitem__)
+    with pytest.raises(SystemExit, match=f"^BLOCK: {reason}$"):
+        probe["runtime"]()
 
 
 def test_home_assistant_lock_matches_minimum_and_fixture(
@@ -328,11 +356,6 @@ def test_protected_quality_check_requires_compatibility() -> None:
 def test_release_cannot_build_without_both_hAs_and_clean_advisories() -> None:
     data=yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     jobs=data["jobs"]
-    minimum = json.loads((ROOT / "hacs.json").read_text())["homeassistant"]
-    assert jobs["compatibility"]["strategy"]["matrix"]["include"] == [
-        {"ha": minimum, "group": "ci"},
-        {"ha": locked_current_ha(), "group": "ci-current"},
-    ]
     gate=jobs["release-gate"]
     assert set(gate["needs"]) == {"compatibility", "advisories"}
     assert gate["if"] == "${{ always() }}"

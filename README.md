@@ -140,11 +140,12 @@ rollback and removal.
 - The next SmartGuard release and its blueprint require **Home Assistant
   Core 2026.12.2 or newer**. Releases 0.8.0 through 0.10.0 declared a minimum
   of 2026.11.0. See the [compatibility table](docs/INSTALLATION.md) for older versions.
-- The protected Quality check runs the full suite on **HA 2026.12.2** and the
-  pinned current Core version. It also requires full statement and branch
-  coverage, CodeQL and a clean audit of all locked packages. The Release Gate
-  requires the current pin to match the latest stable Core release before it
-  builds a package. See the [release checklist](docs/RELEASE_CHECKLIST.md).
+- The protected Quality check runs the full suite on **HA 2026.12.2** (minimum)
+  and **2026.12.3** (current). It also requires full statement and branch
+  coverage, CodeQL and a full dependency audit with a
+  [limited owner review process](CONTRIBUTING.md#temporary-review-of-the-isolated-ha-fixture).
+  The Release Gate checks the current pin against the latest stable Core
+  release before packaging. See the [release checklist](docs/RELEASE_CHECKLIST.md).
 - **SmartGuard 2.0, device type `1001`.** Circuit entities require the selected
   circuit to be enabled on the gateway.
 - Storage and additional operating readings are optional. Unsupported or

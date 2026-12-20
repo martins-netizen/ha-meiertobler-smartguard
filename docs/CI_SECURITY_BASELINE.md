@@ -74,9 +74,10 @@ withdrawals and transport errors cannot be reported as clean. The tests
 include real in-memory TLS handshakes for trust, hostname and date failures.
 
 In the published 0.8.0 baseline the same steps ran on PRs/main, tagged release
-validation and daily at 05:17 UTC. For the proposed HA 2026.12.2 fixtures,
-the scanner still fails on active advisories and unknown results. Only regular
-validation and the tag workflow can evaluate a separate, time-limited
+validation and daily at 05:17 UTC. For HA 2026.12.2 and 2026.12.3, the scanner
+checks 149 package/version pairs and still fails on active advisories and
+unknown results. Only regular validation and the tag workflow can evaluate
+a separate, time-limited
 [owner decision](../CONTRIBUTING.md#temporary-review-of-the-isolated-ha-fixture)
 for the exact isolated orjson inventory. Unknown results always block.
 The daily audit retains the original scanner steps. Quality depends on

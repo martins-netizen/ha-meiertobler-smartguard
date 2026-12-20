@@ -57,8 +57,8 @@ def locks(root, first="sample==1.0", second="sample==1.0"):
 
 def test_real_lock_inventory_includes_all_host_platforms():
     counts, packages = audit.locked_packages(audit.ROOT)
-    assert counts == {"ci/uv.lock": 147}
-    assert len(packages) == 147
+    assert counts == {"ci/uv.lock": 149}
+    assert len(packages) == 149
     # The import hook does not remove the original distribution from the audit.
     assert ("orjson", "3.13.0") in packages
     assert ("meteorjson", "3.13.0") in packages

@@ -17,7 +17,7 @@ ci-current = [
   "mypy",
   "pip>=26.2.2",
   "pytest-cov",
-  "pytest-homeassistant==2026.12.2",
+  "pytest-homeassistant==2026.12.3",
   "ruff",
 ]
 build = ["pip>=26.2.2", "setuptools", "wheel"]

@@ -73,9 +73,11 @@ def preflight():
 
 
 def runtime():
+    ha_version = os.environ.get("HA_VERSION")
+    require(ha_version in {"2026.12.2", "2026.12.3"}, "HA version")
     for name, expected in {
-        "homeassistant": "2026.12.2",
-        "pytest-homeassistant": "2026.12.2",
+        "homeassistant": ha_version,
+        "pytest-homeassistant": ha_version,
         "orjson": "3.13.0",
         "meteorjson": "3.13.0",
         "meteorjson-orjson": "0.1.0",

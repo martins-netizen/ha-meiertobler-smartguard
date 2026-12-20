@@ -34,7 +34,7 @@ jobs:
         include:
           - ha: "2026.12.2"
             group: ci
-          - ha: "2026.12.2"
+          - ha: "2026.12.3"
             group: ci-current
     steps:
       - name: Check out repository

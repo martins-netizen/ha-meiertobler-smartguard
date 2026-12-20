@@ -113,7 +113,7 @@ Use Python 3.14.10 or a later 3.14 patch and the pinned, hash-checked CI depende
 described in [CONTRIBUTING.md](../CONTRIBUTING.md#ci-dependency-updates).
 
 The `ci` group tests the advertised minimum, **HA 2026.12.2**. The `ci-current`
-group pins the latest stable Core and its matching `pytest-homeassistant`
+group pins **HA 2026.12.3** and its matching `pytest-homeassistant`
 fixture. Validate and Release Gate each export two separate, mutually exclusive
 environments with hashes from `ci/uv.lock`. Before building the ZIP, Release
 Gate compares `ci-current` with the latest published stable Core release.
@@ -131,8 +131,8 @@ repository checks.
 Use a virtual environment with the pinned build tools and hash-checked install
 flags from the contribution guide. The protected Quality check requires
 dependency consistency, repository validation, Ruff, strict MyPy, both complete
-test suites, CodeQL and a clean full-lock dependency audit. In each isolated
-fixture environment, from the repository root:
+test suites, CodeQL and the [full dependency audit](CI_SECURITY_BASELINE.md).
+Run the checks from the repository root in each isolated environment.
 
 ```bash
 python3 -m pip check

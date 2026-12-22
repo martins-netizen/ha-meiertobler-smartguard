@@ -1,5 +1,6 @@
 """Known vulnerabilities and incomplete inventories must fail the CI merge gate."""
 
+import hashlib
 import io
 import json
 import runpy
@@ -382,6 +383,58 @@ def test_cli_emits_report_and_fails_for_every_nonclean_result(tmp_path, monkeypa
     assert ("UNKNOWN" in diagnostics) is unknown
     assert ("ACTIVE" in diagnostics) is active
     assert {path.relative_to(tmp_path).as_posix() for path in tmp_path.rglob("*") if path.is_file()} == set(audit.LOCKS)
+
+
+def test_pr_report_matches_exact_failed_json(tmp_path, monkeypatch, capsys):
+    locks(tmp_path, "alpha==1.0", "beta==1.0")
+    monkeypatch.setattr(audit, "ROOT", tmp_path)
+    monkeypatch.setattr(audit, "check_security", lambda *_: None)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GITHUB_JOB", "advisories")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    monkeypatch.setenv("GH_TOKEN", "PRIVATE_TEST_TOKEN")
+
+    def fetch(name, version, now):
+        if name == "beta":
+            raise audit.AuditError("invalid_json")
+        return {"active_advisories": ["TEST-ACTIVE"], "withdrawn_advisories": ["TEST-OLD"]}
+
+    monkeypatch.setattr(audit, "fetch_release", fetch)
+    assert audit.main(["--json"]) == 1
+    output = capsys.readouterr()
+    lines = [line for line in output.err.splitlines() if line.startswith("PR-AUDIT ")]
+    assert [line.split()[1] for line in lines] == ["header", "package", "package", "sha256"]
+    report = json.loads(lines[0].removeprefix("PR-AUDIT header "))
+    report["packages"] = [json.loads(line.removeprefix("PR-AUDIT package ")) for line in lines[1:-1]]
+    assert report["unknown_results"] == report["active_advisories"] == report["withdrawn_advisories"] == 1
+    assert json.dumps(report, indent=2) + "\n" == output.out
+    assert lines[-1] == "PR-AUDIT sha256 " + hashlib.sha256(output.out.encode()).hexdigest()
+    assert "PRIVATE_TEST_TOKEN" not in output.err + output.out
+
+
+def test_pr_report_stays_scoped_and_bounded(monkeypatch, capsys):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GITHUB_JOB", "advisories")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    report = {"status": "failed", "packages": []}
+    for key, value in (
+        ("GITHUB_ACTIONS", "false"),
+        ("GITHUB_JOB", "compatibility"),
+        ("GITHUB_EVENT_NAME", "push"),
+        ("GITHUB_EVENT_NAME", "schedule"),
+        ("GITHUB_EVENT_NAME", "workflow_dispatch"),
+    ):
+        with monkeypatch.context() as env:
+            env.setenv(key, value)
+            audit.log_pr_report(report, json.dumps(report))
+    audit.log_pr_report({"status": "passed"}, "{}")
+    assert capsys.readouterr().err == ""
+    audit.log_pr_report(report, "x" * 1048576)
+    large = {"status": "failed", "packages": [{"unknown": "x" * 4097}]}
+    audit.log_pr_report(large, json.dumps(large))
+    assert capsys.readouterr().err.splitlines() == [
+        "Audit evidence omitted because it exceeds the log limits."
+    ] * 2
 
 
 def test_bootstrap_and_audit_errors_never_export_paths(monkeypatch, capsys):

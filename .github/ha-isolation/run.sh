@@ -9,7 +9,7 @@ esac
 
 root=$(mktemp -d "${RUNNER_TEMP:?}/ha-isolation.XXXXXXXX")
 trap 'rm -rf -- "$root"' EXIT
-mkdir "$root"/{inputs,fixture,empty,origin,packages,probe,source}
+mkdir "$root"/{inputs,fixture,empty,origin,withheld,packages,probe,source}
 touch "$root/blank"
 # Record the actual checkout, including GitHub's prospective merge tree.
 printf 'Verified input revision %s tree %s role %s\n' "$(git rev-parse HEAD)" "$(git rev-parse 'HEAD^{tree}')" "$1"
@@ -48,8 +48,9 @@ echo "Build the fixture offline without the original wheel"
 "${offline[@]}" -v "$root/inputs:/inputs:ro" -v "$root/packages:/packages:ro" \
     -v "$root/fixture:/fixture" "$image" bash /probe/build.sh
 
-echo "Install only the original wheel using a clean offline interpreter"
+echo "Install deferred wheels and quarantine ImageMath offline"
 "${offline[@]}" -v "$root/origin:/origin:ro" -v "$root/fixture:/fixture" \
+    -v "$root/withheld:/withheld" \
     "$image" bash /probe/original.sh
 
 site=/fixture/lib/python3.14/site-packages
@@ -76,6 +77,10 @@ reject "metadata missing" "${mask[@]}" -v "$root/empty:$site/orjson-3.13.0.dist-
 reject "hook" "${mask[@]}" -v "$root/blank:$site/meteorjson_orjson_startup.pth:ro"
 reject "staging or cache" "${mask[@]}" -v "$root/empty:/packages:ro"
 reject "native copy" "${mask[@]}" -v "$root$site/orjson/orjson.cpython-314-x86_64-linux-gnu.so:/tmp/copy.dat:ro"
+withheld=("$root"/withheld/_imagingmath.*.so)
+[[ ${#withheld[@]} -eq 1 && -f ${withheld[0]} && -f "$root/withheld/ImageMath.py" ]]
+reject "ImageMath copy" "${mask[@]}" -v "$root/withheld/ImageMath.py:/tmp/source.dat:ro"
+reject "ImageMath copy" "${mask[@]}" -v "${withheld[0]}:/tmp/native.dat:ro"
 
 echo "Run the full suite offline for $1 on HA $HA_VERSION"
 "${testbox[@]}" "${mask[@]}" -e HA_VERSION -v "$root/source:/source:ro" \

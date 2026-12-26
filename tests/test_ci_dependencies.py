@@ -206,6 +206,9 @@ def test_ci_installation_enforces_hashes_and_source_allowlist() -> None:
         '"${install[@]}" --only-binary=:all: --no-binary=pyric --no-build-isolation -r /packages/fixture.txt',
     ]
     original = (ISOLATION / "original.sh").read_text()
+    assert "download(pillow, item, original)" in fetch
+    assert "e91c2b1cbeae768c98752e67e717e283d68dae45717b41f2d91eaee648e37b7d" in original
+    assert original.index("python -I -m pip install") < original.index("check.py quarantine")
     assert original.index("sha256sum -c -") < original.index("python -I -m pip install") < original.rindex("sha256sum -c -")
     assert "--only-binary :all: --no-index --no-deps --no-compile --no-cache-dir" in original
 
@@ -217,7 +220,7 @@ def test_isolation_and_full_coverage_bracket_the_suite() -> None:
     assert 'testbox=("${offline[@]}" -v "$root/fixture:/fixture:ro"' in run
     assert 'mask=(-v "$root/empty:$site/orjson:ro")' in run
     assert '"${testbox[@]}" "${mask[@]}" -e HA_VERSION -v "$root/source:/source:ro"' in run
-    for reason in ("original visible", "metadata missing", "hook", "staging or cache", "native copy"):
+    for reason in ("original visible", "metadata missing", "hook", "staging or cache", "native copy", "ImageMath copy"):
         assert run.index(f'reject "{reason}"') < run.index("bash /probe/suite.sh")
     suite = (ISOLATION / "suite.sh").read_text()
     before, after = suite.split("python -m pytest -q")

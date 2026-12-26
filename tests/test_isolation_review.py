@@ -22,6 +22,16 @@ REF = "refs/pull/7/merge"
 
 @pytest.fixture(scope="module")
 def inventory():
+    """Replay the reviewed December inputs even when CI packages move on."""
+    snapshot = review.read_json(
+        ROOT / "tests/fixtures/isolation_review_2026_12.json"
+    )
+    packages = {(n, v): paths for n, v, paths in snapshot["packages"]}
+    assert len(packages) == len(snapshot["packages"])
+
+    def historical_packages(_root):
+        return snapshot["lock_selections"], packages
+
     def metadata(name, version, now):
         findings = (
             [f"PYSEC-2026-{i}" for i in range(4403, 4407)]
@@ -31,6 +41,7 @@ def inventory():
         return {"active_advisories": findings, "withdrawn_advisories": []}
 
     with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(scan, "locked_packages", historical_packages)
         mp.setattr(scan, "fetch_release", metadata)
         report = scan.audit(ROOT)
     report["checked_at_utc"] = NOW.isoformat()
@@ -182,6 +193,24 @@ def test_exact_full_failed_audit_only(inventory):
     original = next(p for p in report["packages"] if p["name"] == "orjson")
     original["active_advisories"][-1] = "OTHER"
     with pytest.raises(review.Blocked):
+        review.evaluate(env, event, report, rows, NOW)
+
+
+def test_decision_does_not_follow_a_package_upgrade(inventory):
+    """A lock-only update invalidates a review even with identical findings."""
+    env, event, report, rows = candidate(inventory)
+    package = next(p for p in report["packages"] if p["name"] == "boto3")
+    package["version"] = "1.45.99"
+    with pytest.raises(review.Blocked, match="unreviewed inventory or findings"):
+        review.evaluate(env, event, report, rows, NOW)
+
+
+def test_new_pillow_finding_blocks_the_previous_decision(inventory):
+    env, event, report, rows = candidate(inventory)
+    pillow = next(p for p in report["packages"] if p["name"] == "pillow")
+    pillow["active_advisories"].append("GHSA-rr9w-vmjp-9cg9")
+    report["active_advisories"] += 1
+    with pytest.raises(review.Blocked, match="unreviewed inventory or findings"):
         review.evaluate(env, event, report, rows, NOW)
 
 

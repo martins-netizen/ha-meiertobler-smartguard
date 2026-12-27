@@ -324,6 +324,9 @@ require another physical mode change.
 - [ ] Record the exact full commit SHA selected for the release.
 - [ ] Confirm that the final Validate workflow for that exact `main` commit is
       successful.
+- [ ] Review a fresh, complete dependency audit for this exact commit before
+      tagging. Require zero active findings and zero unknown results. A CI
+      warning on the PR or squash merge cannot satisfy the release check.
 - [ ] Confirm that the working tree is clean.
 - [ ] Run `python3 scripts/check_release_ha.py` from the selected commit just
       before tagging. If the current fixture is stale, update and review the

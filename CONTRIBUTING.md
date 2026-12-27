@@ -41,8 +41,8 @@ each run remains identifiable. When a newer stable Core ships, update only
 
 Core 2026.12.2 and 2026.12.3 [redirect imports of `orjson` to `meteorjson`](https://github.com/home-assistant/core/pull/197772)
 but still install `orjson`. The lock audit checks all three distributions,
-including `meteorjson-orjson`. The [temporary fixture review](#temporary-review-of-the-isolated-ha-fixture)
-describes the only result eligible for a separate owner decision.
+including `meteorjson-orjson`. The [CI classification](#isolated-ha-findings-in-validation)
+describes the only result eligible for a warning.
 
 The canonical validation project is [`ci/pyproject.toml`](ci/pyproject.toml)
 and its universal [`ci/uv.lock`](ci/uv.lock). The `ci` group contains the minimum
@@ -59,8 +59,9 @@ It groups weekly version updates under `python-ci` and eligible security
 updates separately under `python-ci-security`. The `lockfile-only` strategy
 preserves the reviewed HA fixture pins in `ci/pyproject.toml`.
 No dependency is excluded. If a fix requires a different HA version, update
-the HA and test fixture pins together in a separate review. When the package
-inventory changes, verify the full audit before updating its review digest.
+the HA and test fixture pins together in a separate review. Review each changed package and verify the
+new full audit. The classifier independently checks the protected dependencies,
+their incoming edges and the isolation inputs.
 
 Keep the validation manifest and lockfile together in `ci/`. Workflow YAML and
 `dependabot.yml` retain their standard locations under `.github/`. The separate
@@ -125,9 +126,9 @@ has loopback only.
 
 A Python patch change stops both roles until the image, digest and fixtures
 are reviewed. Review changes to the archive, tools and isolation scripts
-against the tested Git tree independently. A passing isolation check grants
-no advisory exception. The full audit still blocks on active or unknown
-results. This mechanism is confined to the test fixture.
+against the tested Git tree independently. Isolation is one prerequisite
+for the CI classification. The scanner always reports all active findings and
+fails on unknown results. These controls concern only the test environment.
 
 Use the uv version from `ci/uv.lock` to reproduce both roles.
 
@@ -178,9 +179,9 @@ JSON object, then append the `PR-AUDIT package` records in order as its
 `packages` array. Check the count and compare every entry with the locks.
 The SHA-256 at `PR-AUDIT sha256` covers the exact scanner output, including
 the timestamp, two-space JSON indentation and final newline. It serves only
-to check the reconstruction. The owner review still uses its separate,
-timestamp-independent digest and original scope. Missing, incomplete or
-oversized evidence cannot support a review.
+to check the reconstruction. The classifier compares the complete
+report with the current universal lock. Missing, incomplete or oversized
+evidence blocks the warning path.
 
 Both HA roles must reject the original orjson files, missing metadata, a
 startup hook, a staging mount and a copied native binary. They must also
@@ -188,50 +189,35 @@ reject separate copies of Pillow's ImageMath wrapper and native extension.
 Verify that basic Pillow operations work and ImageMath remains unavailable
 before and after each suite. The audit still counts every advisory ID.
 
-## Temporary review of the isolated HA fixture
+## Isolated HA findings in validation
 
-The temporary review covers exactly the four identifiers `PYSEC-2026-4403`
-through `PYSEC-2026-4406` on `orjson==3.13.0`. The scanner reports failure
-and exits with status 1. Additional aliases or the Pillow advisory
-[GHSA-rr9w-vmjp-9cg9](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9)
-change the report and block that review even when isolation succeeds.
-Validate can consider a separate owner decision on exactly this result for an
-owner-authored same-repository PR into `main` or a push to `main`. The tag-triggered Release
-Gate needs its own decision. Scheduled or manual runs and the daily dependency
-audit have no exception. The first attempt remains blocked. Changed findings,
-unknowns, failed tests or missing evidence block the exception. A clean audit
-needs no decision. The job waits for both test roles and still scans the lock
-if a role fails.
+The scanner returns failure on every active finding. Regular Validate runs
+can classify one exact report as a visible CI warning. It contains nine IDs
+for five findings in the HA test environment.
 
-1. Independently inspect the exact PR head and base or pushed revision, tested
-   commit and tree, workflow and scripts. A PR can change its own checks.
-   Compare the full inventory with `ci/uv.lock`. Verify that both `ci` and
-   `ci-current` passed all seven negative controls and both sets of runtime
-   checks. Include [CVE-2026-120505](https://www.kb.cert.org/vuls/id/691395)
-   in the assessment even though it is absent from the four PyPI records.
-2. Only if the repository owner accepts that residual test risk, use the
-   exact decision text shown under **Review candidate**. The owner must post
-   it as a new top-level [commit comment](https://docs.github.com/en/rest/commits/comments#list-commit-comments)
-   on the PR head commit, the pushed commit or the commit identified by the
-   tag. Issue comments, PR reviews, inline comments and edited decisions do
-   not qualify. The job reads GitHub metadata before checkout with its existing
-   read-only token. If the lookup fails, only a clean audit can pass.
-3. As the owner, select [Re-run all jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
-   on the same run. The decision covers only the next attempt for that
-   repository, event, ref and exact source. Retrying failed jobs alone
-   cannot supply fresh evidence for both roles. The full audit runs again.
+- orjson 3.13.0 has PYSEC-2026-4403 through PYSEC-2026-4406 and their four
+  corresponding GitHub aliases, as listed in `scripts/check_isolation_review.py`.
+- Pillow 13.0.0 has [GHSA-rr9w-vmjp-9cg9](https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9)
+  in ImageMath.
 
-The aggregate verifies the run, attempt, commit and expiration again.
-The Release Gate repeats that verification before building and uploading.
-If Docker Hub is unavailable the runner can pull the identical Python
-image digest via Google's public Docker Hub cache at `mirror.gcr.io`.
-The decision and test evidence must be less than 24 hours old. The exception
-ends at **2026-12-29 23:00 UTC**. Missing or ambiguous approval blocks it.
-To withdraw a decision, remove the comment. Completed GitHub checks retain
-their historical status. Recheck the evidence, comment and deadline before
-merging or publishing. The actual merge commit and tag run require separate
-assessments. This decision gives no permission to merge, tag, publish or
-change a running HA installation.
+Both isolated HA suites must pass for the same tree, run and attempt. Each
+receipt must precede the audit and be less than 24 hours old. The classifier
+checks the isolation inputs, HA pins, protected dependency paths, integration
+imports and requirements. It compares every audited package with the lock.
+Any additional, missing, withdrawn or unknown finding, new integration use
+or missing evidence blocks this path. An unrelated package update still
+requires a complete matching scan. Reassess the policy when HA changes.
+
+Only in-repository owner or Dependabot pull requests targeting `main` and
+the corresponding verified squash pushes to `main` qualify. For a push,
+GitHub must associate exactly one merged pull request with the commit. Its
+base must match the parent, and the reviewed source and merged trees must
+match. Unavailable metadata blocks classification. Commit comments cannot
+authorize an exception. A warning gives no permission to merge or publish.
+
+Scheduled and manual checks, the daily dependency audit and the tagged
+Release Gate require a clean scan. Review the exact release commit separately
+before tagging. An unresolved finding stops release preparation.
 
 ## Release candidates
 

@@ -1,7 +1,9 @@
 """Fail closed on known vulnerabilities or unknown results for the universal CI lock and all fixture/platform selections."""
 
 import argparse
+import hashlib
 import json
+import os
 import re
 import ssl
 import sys
@@ -225,6 +227,28 @@ def audit(root: Path) -> dict:
             "withdrawn_advisories": withdrawn, "unknown_results": unknown, "packages": rows}
 
 
+def log_pr_report(report, output):
+    """Keep failed PR evidence visible even when review rejects this inventory."""
+    if (
+        report["status"] != "failed"
+        or os.environ.get("GITHUB_ACTIONS") != "true"
+        or os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
+        or os.environ.get("GITHUB_JOB") != "advisories"
+    ):
+        return
+    # Emit the scanner's normalized data only. No provider payloads or runner metadata.
+    raw = (output + "\n").encode("utf-8")
+    header = {k: v for k, v in report.items() if k != "packages"}
+    records = [json.dumps(header), *(json.dumps(row) for row in report["packages"])]
+    if len(raw) > 1048576 or any(len(line) > 4096 for line in records):
+        print("Audit evidence omitted because it exceeds the log limits.", file=sys.stderr)
+        return
+    print("PR-AUDIT header", records[0], file=sys.stderr)
+    for row in records[1:]:
+        print("PR-AUDIT package", row, file=sys.stderr)
+    print("PR-AUDIT sha256", hashlib.sha256(raw).hexdigest(), file=sys.stderr)
+
+
 def main(argv=None) -> int:
     """Emit bounded diagnostics and a machine-readable result; unknown is failure."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -239,7 +263,9 @@ def main(argv=None) -> int:
         print(f"Test-lock advisory audit failed: {code}", file=sys.stderr)
         return 1
     if args.json_report:
-        print(json.dumps(report, indent=2))
+        output = json.dumps(report, indent=2)
+        print(output)
+        log_pr_report(report, output)
     diagnostics = sys.stderr if args.json_report else sys.stdout
     print(f"Test-lock advisory audit: {report['package_versions_checked']} package/version pairs; "
           f"{report['active_advisories']} active advisories; {report['unknown_results']} unknown results; "

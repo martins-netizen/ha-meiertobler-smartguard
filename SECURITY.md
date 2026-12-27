@@ -36,16 +36,19 @@ and branch coverage for every integration module, CodeQL and the complete
 dependency advisory audit. Active advisories or unknown/malformed results fail
 the audit; there are no ignore or alternate-registry switches. The audit also
 runs daily against the universal lock, including foreign-platform selections.
-The [temporary review for the isolated HA fixture](CONTRIBUTING.md#temporary-review-of-the-isolated-ha-fixture)
-covers only the four reviewed orjson findings. The scanner continues to report
-them. Only a fresh, explicit owner decision on the exact commit and run can
-authorize the next full attempt. Daily audits cannot use this path.
+The [CI classification](CONTRIBUTING.md#isolated-ha-findings-in-validation)
+allows a visible warning only for the five specified orjson and Pillow
+findings in the isolated HA test environment. It requires both HA suites,
+the complete lock report and verified evidence from the same validation.
+It applies to eligible in-repository PRs and their verified squash merges.
+New findings, unknowns and integration use block validation. The daily
+audit remains strict.
 
 The release gate accepts only an annotated stable-version tag on a commit
 contained in `main`. It checks version consistency and requires both full HA
-suites and either a clean audit or a separate decision for that exact tag run.
-It rechecks the attempt and deadline before building and uploading the
-deterministic release bundle and its SHA-256 checksum.
+suites and a clean advisory audit. Review the exact release commit separately
+before tagging. A validation warning cannot authorize the deterministic
+release bundle or its SHA-256 checksum.
 
 See the [baseline and evidence limits](docs/CI_SECURITY_BASELINE.md). A clean
 advisory lookup is specific to its source and time; it is not a guarantee that

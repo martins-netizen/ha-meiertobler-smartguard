@@ -269,6 +269,8 @@ def test_own_packages_and_protected_paths_need_review(tmp_path):
     shutil.copytree(ROOT / "ci", tmp_path / "ci")
     for name, before, after in (
         ("ci/pyproject.toml", '"mypy",', '"pillow",'),
+        ("ci/pyproject.toml", '"habluetooth<10"', '"habluetooth<11"'),
+        ("ci/uv.lock", 'specifier = "<10"', 'specifier = "<11"'),
         ("ci/uv.lock", '{ name = "orjson" }', '{ name = "extra-package" }'),
         ("ci/uv.lock", 'name = "meteorjson-orjson"', 'name = "another-package"'),
     ):

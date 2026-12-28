@@ -276,7 +276,7 @@ PROTECTED = {
     "smartguard-validation",
 }
 # Bind all reviewed HA pins, incoming edges, artifacts and direct CI declarations.
-FIXTURE_DIGEST = "57557443f91dd488c05d6b1841afe2fb9e11887d9d10fc592901ce0cdc4a34ab"
+FIXTURE_DIGEST = "9d7ac16803414359fe1821bb918f36f48df7e3b694a7416e15c0a733bd6349e4"
 
 
 def read_toml(path):

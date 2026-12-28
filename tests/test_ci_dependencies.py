@@ -300,6 +300,20 @@ def test_home_assistant_lock_matches_minimum_and_fixture(
     assert version("homeassistant") == version("pytest-homeassistant")
 
 
+def test_both_ha_exports_keep_the_bluetooth_fixture_compatible(
+    ci_requirements: list[Requirement],
+) -> None:
+    """Both pytest-homeassistant fixtures patch habluetooth.util.recover_adapter."""
+    project = tomllib.loads((ROOT / "ci/pyproject.toml").read_text())
+    constraints = project["tool"]["uv"]["constraint-dependencies"]
+    assert "habluetooth<10" in constraints
+    pins = [req for req in ci_requirements if req.name == "habluetooth"]
+    assert len(pins) == 1
+    (pin,) = pins[0].specifier
+    assert pin.operator == "=="
+    assert pin.version in Requirement("habluetooth<10").specifier
+
+
 def test_updater_keeps_the_coordinated_home_assistant_baseline() -> None:
     """Routine updates must honor HA's constraints without hiding alerts."""
     project = tomllib.loads((ROOT / "ci/pyproject.toml").read_text())

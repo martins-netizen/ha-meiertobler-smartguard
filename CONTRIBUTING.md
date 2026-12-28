@@ -54,6 +54,15 @@ The shared `build` group contains preinstalled build tools. HA supplies compatib
 pytest, pytest-asyncio, aiohttp, yarl and uv through its dependency graph.
 Security constraints retain the certifi, multidict and uv minimums.
 
+Both `pytest-homeassistant` fixtures (2026.12.2 and 2026.12.3) patch
+`habluetooth.util.recover_adapter`. That attribute is absent in habluetooth
+10.0.1, so the CI project constrains this transitive dependency to
+`habluetooth<10`. This affects both test groups only. Dependabot still checks
+habluetooth and the full lock remains subject to the advisory scan.
+Revisit the constraint when both fixtures use the updated API from
+[Home Assistant Core #199287](https://github.com/home-assistant/core/pull/199287).
+Before removing it, refresh the lock and verify both complete HA suites.
+
 Dependabot checks both direct and transitive dependencies in `ci/uv.lock`.
 It groups weekly version updates under `python-ci` and eligible security
 updates separately under `python-ci-security`. The `lockfile-only` strategy

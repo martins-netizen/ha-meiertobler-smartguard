@@ -31,6 +31,9 @@ conflicts = [[{ group = "ci" }, { group = "ci-current" }]]
 # Security floors also apply to the dependencies supplied by the HA fixture.
 constraint-dependencies = [
   "certifi>=2026.10.19",
+  # Both pytest-homeassistant fixtures still patch habluetooth.util.recover_adapter.
+  # Revisit after both adopt the API in home-assistant/core#199287.
+  "habluetooth<10",
   "multidict>=6.9.1",
   "uv>=0.13.4",
 ]

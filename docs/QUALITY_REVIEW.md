@@ -18,7 +18,7 @@ and [review process](https://contributors.home-assistant.io/core/quality-scale/r
 
 Use [GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)
 for stable downloads. The protected Quality check requires the complete suite
-on **HA 2026.12.2** (minimum) and **2026.12.3** (current). It also
+on **HA 2026.12.2** (minimum) and **2026.12.4** (current). It also
 requires CodeQL, the [full dependency audit](CI_SECURITY_BASELINE.md) and 100%
 statement and branch coverage for every integration module. The Release Gate
 checks that the current pin matches the latest stable Core before packaging.

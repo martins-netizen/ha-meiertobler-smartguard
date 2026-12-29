@@ -240,9 +240,10 @@ def test_isolation_and_full_coverage_bracket_the_suite() -> None:
     [
         ("build", "2026.12.2", "true"),
         ("ci", "2026.12.1", "true"),
-        ("ci", "2026.12.3", "true"),
+        ("ci", "2026.12.4", "true"),
         ("ci-current", "2026.12.2", "true"),
-        ("ci-current", "2026.12.3", "false"),
+        ("ci-current", "2026.12.3", "true"),
+        ("ci-current", "2026.12.4", "false"),
     ],
 )
 def test_isolation_rejects_unreviewed_inputs(group: str, ha: str, offline: str) -> None:
@@ -259,8 +260,9 @@ def test_isolation_rejects_unreviewed_inputs(group: str, ha: str, offline: str) 
     ("ha", "core", "fixture", "reason"),
     [
         ("2026.12.1", "2026.12.1", "2026.12.1", "HA version"),
-        ("2026.12.2", "2026.12.3", "2026.12.2", "homeassistant"),
-        ("2026.12.3", "2026.12.3", "2026.12.2", "pytest-homeassistant"),
+        ("2026.12.3", "2026.12.3", "2026.12.3", "HA version"),
+        ("2026.12.2", "2026.12.4", "2026.12.2", "homeassistant"),
+        ("2026.12.4", "2026.12.4", "2026.12.2", "pytest-homeassistant"),
     ],
 )
 def test_runtime_rejects_unreviewed_or_mixed_versions(
@@ -301,7 +303,7 @@ def test_home_assistant_lock_matches_minimum_and_fixture(
 
 
 def test_both_ha_exports_keep_the_bluetooth_fixture_compatible(
-    ci_requirements: list[Requirement],
+    ci_requirements: list[Requirement], ci_group: str,
 ) -> None:
     """Both pytest-homeassistant fixtures patch habluetooth.util.recover_adapter."""
     project = tomllib.loads((ROOT / "ci/pyproject.toml").read_text())
@@ -312,6 +314,10 @@ def test_both_ha_exports_keep_the_bluetooth_fixture_compatible(
     (pin,) = pins[0].specifier
     assert pin.operator == "=="
     assert pin.version in Requirement("habluetooth<10").specifier
+    if ci_group == "ci-current":
+        assert pin.version == "7.2.1"
+        recovery = [req for req in ci_requirements if req.name == "bluetooth-auto-recovery"]
+        assert recovery == [Requirement("bluetooth-auto-recovery==1.6.4")]
 
 
 def test_updater_keeps_the_coordinated_home_assistant_baseline() -> None:

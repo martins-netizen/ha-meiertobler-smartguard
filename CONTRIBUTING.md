@@ -25,7 +25,7 @@ merged automatically.
 ## CI dependency updates
 
 The CI and Release Gate environment uses the official
-[`pytest-homeassistant`](https://github.com/home-assistant/core/tree/2026.12.3/packages/pytest-homeassistant)
+[`pytest-homeassistant`](https://github.com/home-assistant/core/tree/2026.12.4/packages/pytest-homeassistant)
 package. Keep the minimum fixture at the version advertised in `hacs.json`.
 Pin `ci-current` to the latest stable [Home Assistant Core release](https://github.com/home-assistant/core/releases/latest)
 and use its matching `pytest-homeassistant` version. Update the pin in
@@ -39,7 +39,7 @@ Keep both jobs when the versions match. Their names include the group so
 each run remains identifiable. When a newer stable Core ships, update only
 `ci-current` unless the minimum is also changing.
 
-Core 2026.12.2 and 2026.12.3 [redirect imports of `orjson` to `meteorjson`](https://github.com/home-assistant/core/pull/197772)
+Core 2026.12.2 and 2026.12.4 [redirect imports of `orjson` to `meteorjson`](https://github.com/home-assistant/core/pull/197772)
 but still install `orjson`. The lock audit checks all three distributions,
 including `meteorjson-orjson`. The [CI classification](#isolated-ha-findings-in-validation)
 describes the only result eligible for a warning.
@@ -54,11 +54,13 @@ The shared `build` group contains preinstalled build tools. HA supplies compatib
 pytest, pytest-asyncio, aiohttp, yarl and uv through its dependency graph.
 Security constraints retain the certifi, multidict and uv minimums.
 
-Both `pytest-homeassistant` fixtures (2026.12.2 and 2026.12.3) patch
-`habluetooth.util.recover_adapter`. That attribute is absent in habluetooth
-10.0.1, so the CI project constrains this transitive dependency to
-`habluetooth<10`. This affects both test groups only. Dependabot still checks
-habluetooth and the full lock remains subject to the advisory scan.
+Both `pytest-homeassistant` fixtures (2026.12.2 and 2026.12.4) patch
+`habluetooth.util.recover_adapter`, which is absent in habluetooth 10.0.1.
+The [2026.12.4 fixture](https://github.com/home-assistant/core/blob/2026.12.4/packages/pytest-homeassistant/pyproject.toml)
+pins habluetooth 7.2.1 and bluetooth-auto-recovery 1.6.4 directly. The minimum
+fixture still needs the CI constraint `habluetooth<10` and retains habluetooth
+9.0.0 and bluetooth-auto-recovery 1.7.2 in its export. Dependabot and the
+advisory scan cover both selections.
 Revisit the constraint when both fixtures use the updated API from
 [Home Assistant Core #199287](https://github.com/home-assistant/core/pull/199287).
 Before removing it, refresh the lock and verify both complete HA suites.
@@ -149,7 +151,7 @@ python scripts/check_ci_security.py bootstrap
   export RUNNER_TEMP="$(mktemp -d)"
   trap 'rm -rf -- "$RUNNER_TEMP"' EXIT
   HA_VERSION=2026.12.2 bash .github/ha-isolation/run.sh ci
-  HA_VERSION=2026.12.3 bash .github/ha-isolation/run.sh ci-current
+  HA_VERSION=2026.12.4 bash .github/ha-isolation/run.sh ci-current
 )
 ```
 

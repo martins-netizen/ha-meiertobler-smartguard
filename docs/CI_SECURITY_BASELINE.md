@@ -74,8 +74,8 @@ withdrawals and transport errors cannot be reported as clean. The tests
 include real in-memory TLS handshakes for trust, hostname and date failures.
 
 In the published 0.8.0 baseline the same steps ran on PRs/main, tagged release
-validation and daily at 05:17 UTC. For HA 2026.12.2 and 2026.12.3, the scanner
-checks 149 package/version pairs and still fails on active advisories and
+validation and daily at 05:17 UTC. For HA 2026.12.2 and 2026.12.4, the scanner
+checks 151 package/version pairs and still fails on active advisories and
 unknown results. Only eligible in-repository PRs and verified squash pushes
 to `main` can receive a
 [CI warning](../CONTRIBUTING.md#isolated-ha-findings-in-validation)

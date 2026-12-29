@@ -113,7 +113,7 @@ Use Python 3.14.10 or a later 3.14 patch and the pinned, hash-checked CI depende
 described in [CONTRIBUTING.md](../CONTRIBUTING.md#ci-dependency-updates).
 
 The `ci` group tests the advertised minimum, **HA 2026.12.2**. The `ci-current`
-group pins **HA 2026.12.3** and its matching `pytest-homeassistant`
+group pins **HA 2026.12.4** and its matching `pytest-homeassistant`
 fixture. Validate and Release Gate each export two separate, mutually exclusive
 environments with hashes from `ci/uv.lock`. Before building the ZIP, Release
 Gate compares `ci-current` with the latest published stable Core release.

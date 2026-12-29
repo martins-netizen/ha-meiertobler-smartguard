@@ -3,7 +3,7 @@
 set -euo pipefail
 [[ $# == 1 && ${UV_OFFLINE:-} == true ]] || exit 2
 case "$1:${HA_VERSION:-}" in
-    ci:2026.12.2|ci-current:2026.12.3) ;;
+    ci:2026.12.2|ci-current:2026.12.4) ;;
     *) exit 2 ;;
 esac
 

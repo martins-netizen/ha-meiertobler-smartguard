@@ -168,7 +168,7 @@ def preflight():
 
 def runtime():
     ha_version = os.environ.get("HA_VERSION")
-    require(ha_version in {"2026.12.2", "2026.12.3"}, "HA version")
+    require(ha_version in {"2026.12.2", "2026.12.4"}, "HA version")
     for name, expected in {
         "homeassistant": ha_version,
         "pytest-homeassistant": ha_version,

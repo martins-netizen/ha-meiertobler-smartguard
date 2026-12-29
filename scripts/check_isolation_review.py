@@ -36,7 +36,7 @@ FINDINGS = {
     ("pillow", "13.0.0"): ["GHSA-rr9w-vmjp-9cg9"],
 }
 # Reassess changes to the isolation mechanism independently of ordinary lock updates.
-ISOLATION = "7f38769f16a6dc066d3cebd5db23094e7855a5cbdd84033b987705df926dedc5"
+ISOLATION = "a45b7957d906e33210c0e39c66a6f30f67ebad46aaa16c83e820a3e6f524c227"
 
 
 class Blocked(ValueError):
@@ -276,7 +276,7 @@ PROTECTED = {
     "smartguard-validation",
 }
 # Bind all reviewed HA pins, incoming edges, artifacts and direct CI declarations.
-FIXTURE_DIGEST = "9d7ac16803414359fe1821bb918f36f48df7e3b694a7416e15c0a733bd6349e4"
+FIXTURE_DIGEST = "8172a662f9af35b9e3dcf214f618b8237e9d25ba4687dcad73ba44b552aad93d"
 
 
 def read_toml(path):

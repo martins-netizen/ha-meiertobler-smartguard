@@ -11,7 +11,7 @@ uses stable semantic versions for release candidates and published releases.
   its blueprint to **2026.12.2**. Update Core first to get the
   [JSON security fix](https://www.home-assistant.io/blog/2026/12/11/critical-security-update-in-home-assistant-2026-12-2/).
   Existing gateway entries and automations need no changes.
-- Test Home Assistant Core 2026.12.2 (minimum) and 2026.12.3 (current)
+- Test Home Assistant Core 2026.12.2 (minimum) and 2026.12.4 (current)
   separately with matching official fixtures. The dependency audit still
   checks every locked package.
 

@@ -141,7 +141,7 @@ rollback and removal.
   Core 2026.12.2 or newer**. Releases 0.8.0 through 0.10.0 declared a minimum
   of 2026.11.0. See the [compatibility table](docs/INSTALLATION.md) for older versions.
 - The protected Quality check runs the full suite on **HA 2026.12.2** (minimum)
-  and **2026.12.3** (current). It also requires full statement and branch
+  and **2026.12.4** (current). It also requires full statement and branch
   coverage, CodeQL and a full dependency audit with a
   [limited owner review process](CONTRIBUTING.md#temporary-review-of-the-isolated-ha-fixture).
   The Release Gate checks the current pin against the latest stable Core

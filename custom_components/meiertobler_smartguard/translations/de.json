@@ -39,14 +39,22 @@
       "confirm_heating_circuit": {
         "title": "Erkannten Heiz- oder Kühlkreis verwenden?",
         "submit": "Diesen Kreis übernehmen",
-        "description": "**{circuit}** wurde erkannt. Bestätige, um diesen Kreis in Home Assistant zu verwenden."
+        "description": "**{circuit}** wurde erkannt. Bestätige, um diesen Kreis in Home Assistant zu verwenden.\n\nDeaktiviert – {disabled}  \nZurzeit nicht lesbar – {unreadable}"
       },
       "heating_circuit": {
         "title": "Heiz- oder Kühlkreis auswählen",
         "submit": "Gewählten Kreis übernehmen",
-        "description": "Wähle, welchen Teil deiner Heiz- oder Kühlanlage du in Home Assistant verwenden möchtest (z. B. «HK60: Fussbodenheizung» oder «HK50: Heizkörper»). Die Namen stammen aus SmartGuard. Ohne Namen siehst du nur die Kennung.",
+        "description": "Wähle, welchen Teil deiner Heiz- oder Kühlanlage du in Home Assistant verwenden möchtest (z. B. «HK60: Fussbodenheizung» oder «HK50: Heizkörper»). Die Namen stammen aus SmartGuard. Ohne Namen siehst du nur die Kennung.\n\nDeaktiviert – {disabled}  \nZurzeit nicht lesbar – {unreadable}",
         "data": {
           "heating_circuit": "Heiz-/Kühlkreis"
+        }
+      },
+      "confirm_circuit_change": {
+        "title": "Heiz- oder Kühlkreis wechseln?",
+        "submit": "Kreis wechseln",
+        "description": "Du wechselst von **{previous}** zu **{circuit}**. Beim Wechsel von HK60 zu HK50 oder HK70 entfallen die Moduswahl und der Ferieneditor. Prüfe Automationen und Dashboards, die den bisherigen Kreis verwenden. Schliesse das Fenster, um den bisherigen Kreis zu behalten.\n\nDeaktiviert – {disabled}  \nZurzeit nicht lesbar – {unreadable}",
+        "data": {
+          "confirm": "Ich möchte den Kreis wechseln"
         }
       }
     },
@@ -57,13 +65,16 @@
       "unsupported_device": "Das Gerät ist kein unterstütztes SmartGuard-2.0-Gateway.",
       "unknown": "Unerwarteter Fehler. Home-Assistant-Protokoll prüfen.",
       "no_heating_circuit": "Es wurde kein aktivierter Kreis mit lesbarem Betriebsstatus gefunden. Prüfe in SmartGuard, ob HK50, HK60 oder HK70 aktiviert ist. Wähle danach erneut «Kreise suchen».",
-      "heating_circuit_unavailable": "Home Assistant kann den gewählten Kreis gerade nicht auslesen. Prüfe in SmartGuard, ob der Kreis aktiviert ist, und versuch es erneut."
+      "heating_circuit_unavailable": "Home Assistant kann den gewählten Kreis gerade nicht auslesen. Prüfe in SmartGuard, ob der Kreis aktiviert ist, und versuch es erneut.",
+      "circuits_unreadable": "Mindestens ein Kreis antwortet nicht oder liefert ungültige Daten. Prüfe die Verbindung und suche erneut, bevor du die Einstellungen am Gerät änderst.",
+      "confirm_change": "Bestätige den Wechsel oder schliesse das Fenster."
     },
     "abort": {
       "already_configured": "Für dieses SmartGuard-Gerät gibt es bereits einen Eintrag. Öffne **Einstellungen → Geräte & Dienste → Integrationen → Meier Tobler SmartGuard**. Wähle in der Zeile **SmartGuard 2.0** (oder in der Zeile mit deinem eigenen Eintragsnamen) rechts **⋮ → Neu konfigurieren**.",
       "wrong_device": "Ein anderes SmartGuard-Gerät hat geantwortet. Gib die Adresse des Geräts ein, das zu diesem Eintrag gehört.",
       "reconfigure_successful": "SmartGuard wurde erfolgreich neu konfiguriert.",
-      "gateway_changed": "Unter dieser Adresse antwortet jetzt ein anderes SmartGuard-Gerät. Starten Sie die Einrichtung erneut."
+      "gateway_changed": "Unter dieser Adresse antwortet jetzt ein anderes SmartGuard-Gerät. Starten Sie die Einrichtung erneut.",
+      "circuit_changed": "Der gespeicherte Kreis hat sich inzwischen geändert. Starte die Einrichtung erneut."
     }
   },
   "exceptions": {

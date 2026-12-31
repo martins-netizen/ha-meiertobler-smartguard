@@ -16,6 +16,7 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -45,6 +46,19 @@ from .holiday_flow import SmartGuardHolidayOptionsFlow
 
 _LOGGER = logging.getLogger(__name__)
 _HOST_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): TextSelector()})
+_CHANGE_SCHEMA = probatio.Schema(
+    {probatio.Required("confirm", default=False): BooleanSelector()}
+)
+
+
+def _configured_circuit(entry: ConfigEntry | None) -> HeatingCircuit | None:
+    """Resolve legacy HK60 entries and allow repair of invalid saved values."""
+    if entry is None:
+        return None
+    try:
+        return HeatingCircuit(entry.data.get(CONF_HEATING_CIRCUIT, HeatingCircuit.HK60))
+    except ValueError:
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -55,6 +69,15 @@ class _DiscoveredGateway:
     client: SmartGuardApiClient
     identity: SmartGuardIdentity
     circuits: dict[HeatingCircuit, str | None]
+    unreadable: set[HeatingCircuit]
+
+    def discovery_summary(self) -> dict[str, str]:
+        """Describe missing slots using only technical identifiers."""
+        disabled = set(HeatingCircuit) - self.circuits.keys() - self.unreadable
+        return {
+            "disabled": ", ".join(sorted(disabled)).upper() or "—",
+            "unreadable": ", ".join(sorted(self.unreadable)).upper() or "—",
+        }
 
     def circuit_display_name(self, circuit: HeatingCircuit) -> str:
         """Display the technical circuit and its optional local label."""
@@ -80,6 +103,8 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
     MINOR_VERSION = 1
 
     _gateway: _DiscoveredGateway
+    _previous: HeatingCircuit | None
+    _selected: HeatingCircuit
 
     @staticmethod
     @callback
@@ -135,19 +160,25 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         else:
             self._abort_if_unique_id_mismatch(reason="wrong_device")
 
+        unreadable: set[HeatingCircuit] = set()
         try:
             circuits = await client.async_discover_heating_circuits(
-                identity.serial_number
+                identity.serial_number, unreadable=unreadable
             )
         except Exception as err:
             return self._show_host_form(step_id, host, {"base": _validation_error(err)})
         if not circuits:
-            return self._show_host_form(step_id, host, {"base": "no_heating_circuit"})
+            error = "circuits_unreadable" if unreadable else "no_heating_circuit"
+            return self._show_host_form(step_id, host, {"base": error})
 
-        self._gateway = _DiscoveredGateway(host, client, identity, circuits)
-        if len(circuits) == 1:
-            return await self.async_step_confirm_heating_circuit()
-        return await self.async_step_heating_circuit()
+        self._gateway = _DiscoveredGateway(host, client, identity, circuits, unreadable)
+        self._previous = _configured_circuit(entry)
+        if len(circuits) > 1:
+            return await self.async_step_heating_circuit()
+        self._selected = next(iter(circuits))
+        if self._previous is not None and self._previous != self._selected:
+            return await self.async_step_confirm_circuit_change()
+        return await self.async_step_confirm_heating_circuit()
 
     def _show_host_form(
         self,
@@ -169,7 +200,7 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Confirm the only circuit that passed discovery."""
-        circuit = next(iter(self._gateway.circuits))
+        circuit = self._selected
         errors: dict[str, str] = {}
         if user_input is not None:
             result = await self._async_save_circuit(circuit)
@@ -180,7 +211,8 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="confirm_heating_circuit",
             description_placeholders={
-                "circuit": self._gateway.circuit_display_name(circuit)
+                "circuit": self._gateway.circuit_display_name(circuit),
+                **self._gateway.discovery_summary(),
             },
             errors=errors,
             last_step=True,
@@ -190,24 +222,18 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Choose among the circuits that passed discovery."""
-        entry = (
-            self._get_reconfigure_entry()
-            if self.source == SOURCE_RECONFIGURE
-            else None
-        )
-        suggested = (
-            entry.data.get(CONF_HEATING_CIRCUIT, HeatingCircuit.HK60.value)
-            if entry is not None
-            else None
-        )
+        suggested = self._previous
         errors: dict[str, str] = {}
         if user_input is not None:
             circuit = HeatingCircuit(user_input[CONF_HEATING_CIRCUIT])
+            if self._previous is not None and self._previous != circuit:
+                self._selected = circuit
+                return await self.async_step_confirm_circuit_change()
             result = await self._async_save_circuit(circuit)
             if not isinstance(result, str):
                 return result
             errors["base"] = result
-            suggested = circuit.value
+            suggested = circuit
 
         schema = probatio.Schema(
             {
@@ -227,12 +253,40 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         )
         return self.async_show_form(
             step_id="heating_circuit",
+            description_placeholders=self._gateway.discovery_summary(),
             data_schema=self.add_suggested_values_to_schema(
                 schema,
-                {CONF_HEATING_CIRCUIT: suggested}
-                if isinstance(suggested, str) and suggested in self._gateway.circuits
+                {CONF_HEATING_CIRCUIT: suggested.value}
+                if suggested is not None and suggested in self._gateway.circuits
                 else None,
             ),
+            errors=errors,
+            last_step=self._previous is None,
+        )
+
+    async def async_step_confirm_circuit_change(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Explain the loss of controls before switching an existing entry."""
+        assert self._previous is not None
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get("confirm") is not True:
+                errors["base"] = "confirm_change"
+            else:
+                result = await self._async_save_circuit(self._selected)
+                if not isinstance(result, str):
+                    return result
+                errors["base"] = result
+
+        return self.async_show_form(
+            step_id="confirm_circuit_change",
+            data_schema=_CHANGE_SCHEMA,
+            description_placeholders={
+                "previous": self._previous.value.upper(),
+                "circuit": self._gateway.circuit_display_name(self._selected),
+                **self._gateway.discovery_summary(),
+            },
             errors=errors,
             last_step=True,
         )
@@ -261,6 +315,12 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         status = snapshot.get(status_key)
         if type(status) is not int or status not in ENUM_STATES[status_key]:
             return "heating_circuit_unavailable"
+
+        if (
+            self.source == SOURCE_RECONFIGURE
+            and _configured_circuit(self._get_reconfigure_entry()) != self._previous
+        ):
+            return self.async_abort(reason="circuit_changed")
 
         data = {CONF_HOST: gateway.host, CONF_HEATING_CIRCUIT: circuit.value}
         if self.source == SOURCE_RECONFIGURE:

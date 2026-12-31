@@ -176,9 +176,12 @@ class SmartGuardApiClient:
         )
 
     async def async_discover_heating_circuits(
-        self, serial_number: str
+        self,
+        serial_number: str,
+        *,
+        unreadable: set[HeatingCircuit] | None = None,
     ) -> dict[HeatingCircuit, str | None]:
-        """Detect enabled circuits with a valid reported operating status."""
+        """Return readable circuits and optionally collect inconclusive probes."""
         circuits: dict[HeatingCircuit, str | None] = {}
         for circuit, subsystem_path in HEATING_CIRCUIT_PATHS.items():
             status_point = next(
@@ -190,14 +193,19 @@ class SmartGuardApiClient:
                 config = await self._async_get_subsystem_config(
                     serial_number, subsystem_path
                 )
-                if config.get("enabled") is not True:
+                if config.get("enabled") is False:
                     continue
+                if config.get("enabled") is not True:
+                    raise SmartGuardInvalidResponseError("missing circuit flag")
                 status = await self.async_read_datapoint(serial_number, status_point)
+                if status not in ENUM_STATES[status_point.key]:
+                    raise SmartGuardInvalidResponseError("unknown operating status")
             except SmartGuardError:
                 _LOGGER.debug("SmartGuard circuit %s unavailable", circuit)
+                if unreadable is not None:
+                    unreadable.add(circuit)
                 continue
-            if status in ENUM_STATES[status_point.key]:
-                circuits[circuit] = normalize_module_label(config.get("label"))
+            circuits[circuit] = normalize_module_label(config.get("label"))
         return circuits
 
     async def async_read_all(

@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import probatio
 from homeassistant.config_entries import ConfigEntryState, ConfigFlowResult, OptionsFlow
 from homeassistant.helpers.selector import BooleanSelector, DateTimeSelector
+from homeassistant.helpers.translation import async_get_translations
 
 from .api import (
     SmartGuardError,
@@ -20,7 +21,9 @@ from .api import (
 from .const import (
     CONF_HEATING_CIRCUIT,
     CONF_HOST,
-    HK60_SELECTED_MODE_TO_VALUE,
+    DOMAIN,
+    ENUM_STATES,
+    HK60_SELECTED_MODE_DATA_POINT,
     HeatingCircuit,
 )
 from .data import SmartGuardConfigEntry, SmartGuardRuntimeData
@@ -159,10 +162,10 @@ class SmartGuardHolidayOptionsFlow(OptionsFlow):
                     self._entry.runtime_data, self._source, self._requested
                 )
         plan = holiday_write_plan(self._source.period, self._requested)
-        mode = next(
-            key
-            for key, value in HK60_SELECTED_MODE_TO_VALUE.items()
-            if value == self._source.selected_mode
+        key = HK60_SELECTED_MODE_DATA_POINT.key
+        mode = ENUM_STATES[key][self._source.selected_mode]
+        labels = await async_get_translations(
+            self.hass, self.hass.config.language, "entity", {DOMAIN}
         )
         return self.async_show_form(
             step_id="confirm",
@@ -173,7 +176,10 @@ class SmartGuardHolidayOptionsFlow(OptionsFlow):
                 "previous": self._period_text(self._source.period),
                 "requested": self._period_text(self._requested),
                 "intermediate": self._period_text(plan[0][2]),
-                "mode": mode,
+                "mode": labels.get(
+                    f"component.{DOMAIN}.entity.select.{key}.state.{mode}",
+                    mode.replace("_", " ").capitalize(),
+                ),
                 "writes": str(len(plan)),
             },
         )

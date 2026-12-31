@@ -60,7 +60,12 @@ Standby counts as a valid status.
 | --- | --- |
 | One | Check the circuit shown and select **Use this circuit**. |
 | Several | Pick one under **Heating or cooling circuit** (e.g. **HK60: Floor heating** or **HK50: Radiators**) and select **Use selected circuit**. |
-| None | Check that the circuit is enabled in SmartGuard, then select **Find circuits** again in Home Assistant. |
+| All disabled | Check which circuit should be enabled in SmartGuard, then select **Find circuits** again. |
+| No readable circuit and at least one inconclusive probe | Check connectivity and retry. A missing or invalid response cannot establish that a circuit is disabled. |
+
+The discovery form lists disabled and currently unreadable circuits separately.
+A dash means no circuit in that category. A readable circuit remains available
+even if another circuit fails to respond.
 
 HK50 and HK70 provide read-only sensors. HK60 also offers operating-mode
 control and the holiday editor.
@@ -79,8 +84,11 @@ the gateway address and keep HK60.
 3. [Confirm or choose the circuit](#choose-a-heating-or-cooling-circuit). To
    change only the address, confirm or select the circuit you already use.
    If that circuit is missing, close the form and check it in SmartGuard before
-   trying again. If you switch circuits, review dashboards and automations that
-   use the earlier circuit's entities.
+   trying again.
+4. When switching circuits, check the previous and proposed circuits. Leaving
+   HK60 removes mode control and the holiday editor. Review dashboards and
+   automations that depend on the old circuit. Tick the confirmation and
+   select **Switch circuit** to proceed. Close the form to cancel.
 
 To change holiday dates, use [Configure on the HK60 gateway entry](#enter-holiday-dates).
 
@@ -165,7 +173,8 @@ Source: [HA 2026.11 repository documentation selection](https://github.com/home-
    Find the row for your HK60 gateway (**SmartGuard 2.0** by default) and
    select its **Configure** gear.
 2. Enter **Holiday start** and **Holiday end**, then select **Review dates**.
-3. Review the previous, requested and intermediate periods. Select
+3. Check the circuit and selected mode. The mode name uses Home Assistant's
+   system language. Review the previous, requested and intermediate periods. Select
    **Yes, save this exact period for this circuit**, then **Save holiday period**.
    Home Assistant reads both saved dates back from the gateway.
 

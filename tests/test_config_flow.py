@@ -75,7 +75,9 @@ async def test_user_confirms_the_only_detected_circuit(
     assert result["step_id"] == "confirm_heating_circuit"
     assert result["data_schema"] is None
     assert result["description_placeholders"] == {
-        "circuit": f"{circuit.value.upper()}: Radiators"
+        "circuit": f"{circuit.value.upper()}: Radiators",
+        "unreadable": "—",
+        "disabled": ", ".join(c.upper() for c in HeatingCircuit if c != circuit),
     }
     assert not hass.config_entries.async_entries(DOMAIN)
     flow_client.async_read_all.assert_not_awaited()
@@ -120,7 +122,11 @@ async def test_user_can_retry_without_a_readable_circuit(
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_HOST: TEST_HOST}
     )
-    assert result["description_placeholders"] == {"circuit": "HK70"}
+    assert result["description_placeholders"] == {
+        "circuit": "HK70",
+        "unreadable": "—",
+        "disabled": "HK50, HK60",
+    }
 
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -205,7 +211,11 @@ async def test_confirmation_rechecks_that_the_discovered_circuit_stays_available
 
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "confirm_heating_circuit"
-    assert result["description_placeholders"] == {"circuit": "HK50"}
+    assert result["description_placeholders"] == {
+        "circuit": "HK50",
+        "unreadable": "—",
+        "disabled": "HK60, HK70",
+    }
     assert result["errors"] == {"base": "heating_circuit_unavailable"}
     assert not hass.config_entries.async_entries(DOMAIN)
     flow_client.async_read_all.assert_not_awaited()
@@ -381,6 +391,15 @@ async def test_reconfigure_success(
         result["flow_id"], {CONF_HEATING_CIRCUIT: "hk70"}
     )
 
+    assert result["type"] is FlowResultType.FORM
+    assert result["step_id"] == "confirm_circuit_change"
+    assert result["description_placeholders"]["previous"] == "HK60"
+    assert result["description_placeholders"]["circuit"] == "HK70: Radiators"
+    assert config_entry.data == {CONF_HOST: TEST_HOST}
+    flow_client.async_read_all.assert_not_awaited()
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"confirm": True}
+    )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
     assert config_entry.data == {
@@ -488,3 +507,41 @@ async def test_reconfigure_maps_errors(
     assert config_entry.data == {CONF_HOST: TEST_HOST}
     if error is None:
         flow_client.async_get_identity.assert_not_awaited()
+
+
+@pytest.mark.parametrize("stale", [False, True])
+async def test_change_rechecks_the_selected_circuit_and_entry(
+    hass: HomeAssistant,
+    config_entry: MockConfigEntry,
+    flow_client: MagicMock,
+    stale: bool,
+) -> None:
+    """Never write a different circuit after a stale or unsuccessful probe."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": config_entries.SOURCE_RECONFIGURE,
+            "entry_id": config_entry.entry_id,
+        },
+        data={CONF_HOST: TEST_HOST},
+    )
+    assert result["step_id"] == "confirm_circuit_change"
+    assert result["description_placeholders"]["circuit"] == "HK50: Radiators"
+    if stale:
+        hass.config_entries.async_update_entry(
+            config_entry, data={CONF_HOST: TEST_HOST, CONF_HEATING_CIRCUIT: "hk70"}
+        )
+    else:
+        flow_client.async_discover_heating_circuits.return_value = {}
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"confirm": True}
+    )
+    if stale:
+        assert result["reason"] == "circuit_changed"
+        assert config_entry.data[CONF_HEATING_CIRCUIT] == "hk70"
+    else:
+        assert result["step_id"] == "confirm_circuit_change"
+        assert result["errors"] == {"base": "heating_circuit_unavailable"}
+        assert config_entry.data == {CONF_HOST: TEST_HOST}
+        hass.config_entries.flow.async_abort(result["flow_id"])
+    flow_client.async_set_hk60_selected_mode.assert_not_awaited()

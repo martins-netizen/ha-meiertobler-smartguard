@@ -39,14 +39,22 @@
       "confirm_heating_circuit": {
         "title": "Use the detected circuit?",
         "submit": "Use this circuit",
-        "description": "**{circuit}** was detected. Confirm to use this circuit in Home Assistant."
+        "description": "**{circuit}** was detected. Confirm to use this circuit in Home Assistant.\n\nDisabled – {disabled}  \nCurrently unreadable – {unreadable}"
       },
       "heating_circuit": {
         "title": "Choose a heating or cooling circuit",
         "submit": "Use selected circuit",
-        "description": "Choose the part of the heating or cooling system to use in Home Assistant (e.g. “HK60: Floor heating” or “HK50: Radiators”). SmartGuard supplies the names. A circuit without a name appears by its code alone.",
+        "description": "Choose the part of the heating or cooling system to use in Home Assistant (e.g. “HK60: Floor heating” or “HK50: Radiators”). SmartGuard supplies the names. A circuit without a name appears by its code alone.\n\nDisabled – {disabled}  \nCurrently unreadable – {unreadable}",
         "data": {
           "heating_circuit": "Heating or cooling circuit"
+        }
+      },
+      "confirm_circuit_change": {
+        "title": "Switch heating or cooling circuit?",
+        "submit": "Switch circuit",
+        "description": "You are switching from **{previous}** to **{circuit}**. Switching from HK60 to HK50 or HK70 removes mode control and the holiday editor. Check automations and dashboards that use the old circuit. Close this window to keep the current selection.\n\nDisabled – {disabled}  \nCurrently unreadable – {unreadable}",
+        "data": {
+          "confirm": "I want to switch circuits"
         }
       }
     },
@@ -57,13 +65,16 @@
       "unsupported_device": "The device is not a supported SmartGuard 2.0 gateway.",
       "unknown": "Unexpected error. Check the Home Assistant log.",
       "no_heating_circuit": "No enabled circuit with a readable operating status was found. In SmartGuard, check that HK50, HK60 or HK70 is enabled, then select Find circuits again.",
-      "heating_circuit_unavailable": "Home Assistant cannot read the selected circuit right now. Check that it is enabled in SmartGuard and try again."
+      "heating_circuit_unavailable": "Home Assistant cannot read the selected circuit right now. Check that it is enabled in SmartGuard and try again.",
+      "circuits_unreadable": "One or more circuits did not respond or returned invalid data. Check the connection and search again before changing any gateway settings.",
+      "confirm_change": "Confirm the switch or close this window."
     },
     "abort": {
       "already_configured": "This SmartGuard device already has an entry. Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**. In the row named **SmartGuard 2.0** (or the name you gave the entry), choose **⋮ → Reconfigure**.",
       "wrong_device": "A different SmartGuard device answered. Enter the address of the device assigned to this entry.",
       "reconfigure_successful": "SmartGuard was reconfigured successfully.",
-      "gateway_changed": "A different SmartGuard device now answers at this address. Start the configuration again."
+      "gateway_changed": "A different SmartGuard device now answers at this address. Start the configuration again.",
+      "circuit_changed": "The saved circuit changed during setup. Start again."
     }
   },
   "exceptions": {

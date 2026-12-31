@@ -26,6 +26,7 @@ async def async_get_config_entry_diagnostics(
 ) -> dict[str, Any]:
     """Return redacted config-entry diagnostics from coordinator memory."""
     runtime_data = entry.runtime_data
+    last_poll = runtime_data.client.last_poll
     return {
         "config_entry": {
             "data": async_redact_data(dict(entry.data), _CONFIG_KEYS_TO_REDACT),
@@ -36,6 +37,7 @@ async def async_get_config_entry_diagnostics(
         ),
         "versions": asdict(runtime_data.versions),
         "coordinator": {
+            "last_poll": asdict(last_poll) if last_poll is not None else None,
             "last_update_success": runtime_data.coordinator.last_update_success,
             "data": async_redact_data(
                 dict(runtime_data.coordinator.data),

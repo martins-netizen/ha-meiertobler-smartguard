@@ -31,6 +31,7 @@ from .const import (
     SmartGuardDataPoint,
 )
 from .holiday import HolidayPeriod, HolidayState, holiday_write_plan
+from .polling import OptionalOrder, PollStats
 
 type SmartGuardValue = float | int | bool | str
 type SmartGuardSnapshot = dict[str, SmartGuardValue]
@@ -42,6 +43,9 @@ _VERSION_RE: Final = re.compile(
     r"(?=.{1,64}$)[vV]?[0-9]+(?:\.[0-9]+)+(?:[-+][A-Za-z0-9.+-]+)?"
 )
 _LOGGER = logging.getLogger(__name__)
+POLL_BUDGET_SECONDS: Final = 30
+_PROFILE_KEY: Final = "controller_heat_pump_profile"
+_PROFILE_TTL_SECONDS: Final = 300
 
 
 class SmartGuardError(Exception):
@@ -143,6 +147,9 @@ class SmartGuardApiClient:
         self._base_url = URL.build(scheme="http", host=self.host)
         self._timeout = aiohttp.ClientTimeout(total=request_timeout)
         self._write_lock = asyncio.Lock()
+        self.last_poll: PollStats | None = None
+        self._order = OptionalOrder()
+        self._profile: tuple[str, float, SmartGuardValue] | None = None
 
     async def async_get_identity(self) -> SmartGuardIdentity:
         """Read and validate the gateway identity."""
@@ -205,12 +212,34 @@ class SmartGuardApiClient:
     ) -> SmartGuardSnapshot:
         """Read core values and independently collect available optional values."""
         snapshot: SmartGuardSnapshot = {}
-        for datapoint in (*GLOBAL_DATA_POINTS, *CIRCUIT_DATA_POINTS[circuit]):
-            snapshot[datapoint.key] = await self.async_read_datapoint(
-                serial_number,
-                datapoint,
-            )
-        snapshot.update(await self._async_read_optional(serial_number, circuit))
+        stats = PollStats()
+        started = time.monotonic()
+        first_read = started
+        core_complete = False
+        try:
+            async with asyncio.timeout(POLL_BUDGET_SECONDS):
+                for point in (*GLOBAL_DATA_POINTS, *CIRCUIT_DATA_POINTS[circuit]):
+                    snapshot[point.key] = await stats.core.measure(
+                        self.async_read_datapoint(serial_number, point)
+                    )
+                    if stats.core.requests == 1:
+                        first_read = time.monotonic()
+                core_complete = True
+                await self._async_read_optional(serial_number, circuit, snapshot, stats)
+        except TimeoutError as err:
+            stats.budget_exhausted = True
+            if not core_complete:
+                raise SmartGuardTimeoutError("core poll exceeded budget") from err
+        finally:
+            finished = time.monotonic()
+            stats.duration_seconds = finished - started
+            self.last_poll = stats
+            if _PROFILE_KEY not in snapshot:
+                self._profile = None
+
+        stats.oldest_core_age_seconds = finished - first_read
+        if self._profile is not None:
+            stats.profile_age_seconds = finished - self._profile[1]
         return snapshot
 
     async def _async_get_subsystem_config(
@@ -224,19 +253,17 @@ class SmartGuardApiClient:
         return await self._async_get_json(f"{path}/config")
 
     async def _async_read_optional(
-        self, serial_number: str, circuit: HeatingCircuit
-    ) -> SmartGuardSnapshot:
+        self,
+        serial_number: str,
+        circuit: HeatingCircuit,
+        snapshot: SmartGuardSnapshot,
+        stats: PollStats,
+    ) -> None:
         """Read enabled optional modules without failing the core update."""
-        snapshot: SmartGuardSnapshot = {}
-        for subsystem_path in dict.fromkeys(
-            (
-                *[point.subsystem_path for point in OPTIONAL_DATA_POINTS],
-                *MODULE_LABEL_KEYS,
-            )
-        ):
+        for subsystem_path in self._order.modules():
             try:
-                config = await self._async_get_subsystem_config(
-                    serial_number, subsystem_path
+                config = await stats.modules.measure(
+                    self._async_get_subsystem_config(serial_number, subsystem_path)
                 )
             except SmartGuardError:
                 _LOGGER.debug(
@@ -253,18 +280,32 @@ class SmartGuardApiClient:
                 and circuit != HeatingCircuit.HK60
             ):
                 continue
-            for datapoint in OPTIONAL_DATA_POINTS:
-                if datapoint.subsystem_path != subsystem_path:
-                    continue
+            for point in self._order.points(subsystem_path):
                 try:
-                    snapshot[datapoint.key] = await self.async_read_datapoint(
-                        serial_number, datapoint
+                    snapshot[point.key] = await self._async_optional_value(
+                        serial_number, point, stats
                     )
                 except SmartGuardError:
-                    _LOGGER.debug(
-                        "Optional SmartGuard value %s unavailable", datapoint.key
-                    )
-        return snapshot
+                    _LOGGER.debug("Optional SmartGuard value %s unavailable", point.key)
+
+    async def _async_optional_value(
+        self, serial_number: str, point: SmartGuardDataPoint, stats: PollStats
+    ) -> SmartGuardValue:
+        """Reuse only the static profile, leaving time for the rest of this poll."""
+        if point.key == _PROFILE_KEY and self._profile is not None:
+            serial, acquired, value = self._profile
+            age = time.monotonic() - acquired
+            if (
+                serial == serial_number
+                and age + POLL_BUDGET_SECONDS < _PROFILE_TTL_SECONDS
+            ):
+                return value
+        value = await stats.optional.measure(
+            self.async_read_datapoint(serial_number, point)
+        )
+        if point.key == _PROFILE_KEY:
+            self._profile = (serial_number, time.monotonic(), value)
+        return value
 
     async def async_read_datapoint(
         self,

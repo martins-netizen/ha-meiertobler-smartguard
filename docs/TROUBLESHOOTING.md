@@ -140,6 +140,12 @@ The integration writes only a verified option and immediately reads datapoint
 value. A second automation, the old YAML/REST select, or the SmartGuard user
 interface can also write the same physical datapoint.
 
+If the gateway identity, enabled HK60 or current selection cannot be verified
+before a command, the mode sensor and select become unavailable. Wait for
+a poll to verify the original device, circuit and a supported mode again.
+A connection failure before the POST was sent has a separate message.
+A timeout after transmission may mean the gateway applied the change.
+
 ### Resolution
 
 1. Check that the requested option is one of `auto`, `normal`, `reduced`,

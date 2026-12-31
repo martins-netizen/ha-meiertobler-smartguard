@@ -94,6 +94,9 @@
     "mode_conflict": {
       "message": "The mode changed at the gateway. No command was sent. Check the current mode."
     },
+    "mode_not_sent": {
+      "message": "The connection to SmartGuard could not be established. No command was sent."
+    },
     "mode_rejected": {
       "message": "SmartGuard rejected the operating mode command."
     },

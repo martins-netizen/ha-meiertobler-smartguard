@@ -94,6 +94,9 @@
     "mode_conflict": {
       "message": "Der Modus am Gateway hat sich geändert. Es wurde kein Befehl gesendet. Prüfe den aktuellen Modus."
     },
+    "mode_not_sent": {
+      "message": "Der Verbindungsaufbau zu SmartGuard ist fehlgeschlagen. Es wurde kein Befehl gesendet."
+    },
     "mode_rejected": {
       "message": "SmartGuard hat den Moduswechsel abgelehnt."
     },

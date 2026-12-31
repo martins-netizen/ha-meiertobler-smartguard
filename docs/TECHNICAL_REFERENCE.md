@@ -67,11 +67,26 @@ holiday edits. A local change stops the command, including a change to the
 requested mode. An unchanged target needs no POST. Other requests send one
 POST to `5004` and verify the result by reading the mode immediately.
 
-If communication fails during the POST or readback, the client rechecks the
-target and mode once using GET only. A matching mode after a lost POST response
-does not establish who changed it. The action reports that distinction to
-prevent automatic ownership. An unreadable result makes the mode unavailable
-until polling recovers. An earlier poll cannot overwrite a newer verification.
+A connection failure or timeout reported by the POST connector before
+transmission means no command was sent. If delivery is uncertain or the
+readback fails, the client rechecks the target and mode once using GET only.
+A matching mode after a lost POST response does not establish who changed it.
+The action reports that distinction to prevent automatic ownership. An
+unreadable result makes the mode unavailable until polling recovers.
+
+The coordinator orders a refresh at its HK60 `5004` request. It can accept a
+newer mode even when the refresh itself began earlier. A service result
+published during or after that GET takes precedence over its delayed reply.
+A poll waits for an already running service mode read before starting its
+own. The poll releases the read lock before sending its GET, so a delayed
+poll reply cannot block a command.
+
+A failed pre-check invalidates the selected mode for both the sensor and
+select. Other cached readings are preserved. After losing a verified mode,
+a poll checks the expected identity and enabled HK60 before accepting a
+known selection again. This adds up to two GETs during recovery only. The
+normal poll budget is unchanged.
+
 The gateway offers no atomic comparison with other controllers. Selected mode
 does not establish the effective mode or physical heating output.
 

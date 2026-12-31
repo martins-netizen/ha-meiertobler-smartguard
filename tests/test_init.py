@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -72,7 +72,7 @@ async def test_setup_entry_through_home_assistant(
     assert hass.states.get(select_id).state == "auto"
     mock_api["get_identity"].assert_awaited_once()
     mock_api["read_all"].assert_awaited_once_with(
-        TEST_IDENTITY.serial_number, HeatingCircuit.HK60
+        TEST_IDENTITY.serial_number, HeatingCircuit.HK60, before_hk60_mode=ANY
     )
     (device,) = dr.async_entries_for_config_entry(dr.async_get(hass), config_entry.entry_id)
     assert (DOMAIN, TEST_GLOBAL_DEVICE_ID) in device.identifiers
@@ -130,7 +130,9 @@ async def test_alternate_circuit_exposes_only_selected_readings(
     )
     assert status_id is not None
     assert hass.states.get(status_id).state == "heating"
-    mock_api["read_all"].assert_awaited_once_with(TEST_IDENTITY.serial_number, circuit)
+    mock_api["read_all"].assert_awaited_once_with(
+        TEST_IDENTITY.serial_number, circuit, before_hk60_mode=ANY
+    )
     assert await hass.services.async_call(
         DOMAIN,
         "get_write_capabilities",

@@ -7,7 +7,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import SmartGuardError, SmartGuardModeError, SmartGuardWriteRejectedError
+from .api import (
+    SmartGuardError,
+    SmartGuardModeError,
+    SmartGuardWriteNotSentError,
+    SmartGuardWriteRejectedError,
+)
 from .const import (
     DOMAIN,
     HK60_MODE_SELECT_KEY,
@@ -77,9 +82,15 @@ class SmartGuardModeSelect(SmartGuardEntity, SelectEntity):
                 expected=HK60_SELECTED_MODE_TO_VALUE[current],
             )
         except SmartGuardModeError as err:
-            self.coordinator.publish_mode(err.actual)
+            self.coordinator.publish_mode(
+                err.actual, recheck=self._identity if err.actual is None else None
+            )
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.reason
+            ) from err
+        except SmartGuardWriteNotSentError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="mode_not_sent"
             ) from err
         except SmartGuardError as err:
             raise HomeAssistantError(

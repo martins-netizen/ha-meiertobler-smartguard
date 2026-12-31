@@ -10,6 +10,7 @@ import math
 import re
 import time
 import unicodedata
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any, Final, cast
 
@@ -74,6 +75,12 @@ class SmartGuardModeError(SmartGuardError):
         self.actual = actual
 
 
+class SmartGuardModePreflightError(SmartGuardModeError):
+    """The target or its current mode could not be verified before dispatch."""
+
+    reason = "write_failed"
+
+
 class SmartGuardModeConflictError(SmartGuardModeError):
     """The selected mode changed before the request."""
 
@@ -90,6 +97,10 @@ class SmartGuardModeUnattributedError(SmartGuardModeError):
     """Readback matches, but the gateway never acknowledged this command."""
 
     reason = "mode_unattributed"
+
+
+class SmartGuardWriteNotSentError(SmartGuardConnectionError):
+    """The POST connection failed before aiohttp could send the request."""
 
 
 class SmartGuardWriteRejectedError(SmartGuardInvalidResponseError):
@@ -170,6 +181,7 @@ class SmartGuardApiClient:
         self._session = session
         self._base_url = URL.build(scheme="http", host=self.host)
         self._timeout = aiohttp.ClientTimeout(total=request_timeout)
+        self._mode_read_lock = asyncio.Lock()
         self._write_lock = asyncio.Lock()
 
     async def async_get_identity(self) -> SmartGuardIdentity:
@@ -229,11 +241,21 @@ class SmartGuardApiClient:
         return circuits
 
     async def async_read_all(
-        self, serial_number: str, circuit: HeatingCircuit = HeatingCircuit.HK60
+        self,
+        serial_number: str,
+        circuit: HeatingCircuit = HeatingCircuit.HK60,
+        *,
+        before_hk60_mode: Callable[[], Awaitable[bool]] | None = None,
     ) -> SmartGuardSnapshot:
         """Read core values and independently collect available optional values."""
         snapshot: SmartGuardSnapshot = {}
         for datapoint in (*GLOBAL_DATA_POINTS, *CIRCUIT_DATA_POINTS[circuit]):
+            if datapoint is HK60_SELECTED_MODE_DATA_POINT and before_hk60_mode:
+                # Wait for an earlier service read. Release before the poll GET
+                # so its slow response cannot hold up a newer command.
+                async with self._mode_read_lock:
+                    if not await before_hk60_mode():
+                        continue
             snapshot[datapoint.key] = await self.async_read_datapoint(
                 serial_number,
                 datapoint,
@@ -329,10 +351,10 @@ class SmartGuardApiClient:
             raise SmartGuardInvalidResponseError("datapoint outside documented range")
         return numeric
 
-    async def _async_require_hk60(
+    async def async_require_hk60(
         self, identity: SmartGuardIdentity
     ) -> dict[str, Any]:
-        """Check the complete identity and the selected module before writing."""
+        """Check the complete identity and the selected module."""
         if await self.async_get_identity() != identity:
             raise SmartGuardHolidayChangedError("gateway identity changed")
         config = await self._async_get_subsystem_config(
@@ -344,9 +366,10 @@ class SmartGuardApiClient:
 
     async def _async_read_mode(self, identity: SmartGuardIdentity) -> int:
         """Reject future options as well as malformed readings."""
-        mode = await self.async_read_datapoint(
-            identity.serial_number, HK60_SELECTED_MODE_DATA_POINT
-        )
+        async with self._mode_read_lock:
+            mode = await self.async_read_datapoint(
+                identity.serial_number, HK60_SELECTED_MODE_DATA_POINT
+            )
         if mode not in HK60_SELECTED_MODE_TO_VALUE.values():
             raise SmartGuardInvalidResponseError("unknown selected mode")
         return cast("int", mode)
@@ -366,8 +389,11 @@ class SmartGuardApiClient:
             raise ValueError("unsupported HK60 mode")
 
         async with self._write_lock:
-            await self._async_require_hk60(identity)
-            current = await self._async_read_mode(identity)
+            try:
+                await self.async_require_hk60(identity)
+                current = await self._async_read_mode(identity)
+            except SmartGuardError as err:
+                raise SmartGuardModePreflightError from err
             if current != expected:
                 raise SmartGuardModeConflictError(current)
             if current == value:
@@ -380,12 +406,12 @@ class SmartGuardApiClient:
                 )
                 acknowledged = True
                 actual = await self._async_read_mode(identity)
-            except SmartGuardWriteRejectedError:
+            except (SmartGuardWriteNotSentError, SmartGuardWriteRejectedError):
                 raise
             except SmartGuardError:
                 # Recover with reads only, including a fresh target check.
                 try:
-                    await self._async_require_hk60(identity)
+                    await self.async_require_hk60(identity)
                     actual = await self._async_read_mode(identity)
                 except SmartGuardError as err:
                     raise SmartGuardModeError from err
@@ -402,7 +428,7 @@ class SmartGuardApiClient:
         self, identity: SmartGuardIdentity
     ) -> HolidayState:
         """Verify the target and read a stable pair without changing any setting."""
-        config = await self._async_require_hk60(identity)
+        config = await self.async_require_hk60(identity)
         previous = await self._async_read_holiday_period(identity.serial_number)
         mode = await self._async_read_mode(identity)
         period = await self._async_read_holiday_period(identity.serial_number)
@@ -505,6 +531,9 @@ class SmartGuardApiClient:
                     raise SmartGuardInvalidResponseError(
                         f"unexpected HTTP status {response.status}"
                     )
+        except (aiohttp.ConnectionTimeoutError, aiohttp.ClientConnectorError) as err:
+            # Only a definite connection setup failure rules out delivery.
+            raise SmartGuardWriteNotSentError("write connection failed") from err
         except TimeoutError as err:
             raise SmartGuardTimeoutError("gateway request timed out") from err
         except aiohttp.ClientError as err:

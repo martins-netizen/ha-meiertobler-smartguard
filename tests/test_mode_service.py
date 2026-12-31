@@ -6,6 +6,7 @@ import asyncio
 import json
 from unittest.mock import patch
 
+import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
@@ -68,7 +69,7 @@ class Gateway:
             raise TimeoutError
         return FakeResponse(self.post_status, None)
 
-    async def snapshot(self, *args):
+    async def snapshot(self, *args, **kwargs):
         return {**TEST_SNAPSHOT, "hk60_selected_mode": self.mode}
 
 
@@ -163,6 +164,82 @@ async def test_preflight_stops_before_post(hass, mode_gateway, field, value):
     assert "POST" not in gateway.events
 
 
+@pytest.mark.parametrize("reason", ["timeout", "refusal"])
+async def test_mode_connection_fails_before_send(hass, mode_gateway, reason):
+    """Exercise aiohttp's POST path up to the connector, without opening a socket."""
+    gateway, entity_id = mode_gateway
+
+    async def fail_connect(request, **kwargs):
+        assert request.method == "POST"
+        if reason == "timeout":
+            raise TimeoutError
+        raise aiohttp.ClientConnectorError(
+            request.connection_key, ConnectionRefusedError()
+        )
+
+    async with aiohttp.ClientSession(trust_env=False) as session:
+        with (
+            patch.object(gateway, "post", session.post),
+            patch.object(
+                session.connector, "connect", side_effect=fail_connect
+            ) as connect,
+            patch.object(aiohttp.ClientRequest, "send") as send,
+            pytest.raises(HomeAssistantError) as error,
+        ):
+            await select(hass, entity_id, "heating")
+
+    connect.assert_awaited_once()
+    send.assert_not_called()
+    assert error.value.translation_key == "mode_not_sent"
+    assert gateway.events == ["identity", "config", "5004"]
+    assert hass.states.is_state(entity_id, "auto")
+
+
+@pytest.mark.parametrize(
+    "failure", [TimeoutError, aiohttp.SocketTimeoutError, aiohttp.ClientConnectionError]
+)
+async def test_lost_post_response_still_requires_readback(hass, mode_gateway, failure):
+    """An attempted command without a confirmed response remains uncertain."""
+    gateway, entity_id = mode_gateway
+
+    def lose_response(url, **kwargs):
+        gateway.events.append("POST")
+        raise failure
+
+    with (
+        patch.object(gateway, "post", lose_response),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await select(hass, entity_id, "heating")
+
+    assert error.value.translation_key == "mode_unknown"
+    checks = ["identity", "config", "5004"]
+    assert gateway.events == [*checks, "POST", *checks]
+
+
+async def test_readback_connect_timeout_does_not_undo_a_sent_post(hass, mode_gateway):
+    gateway, entity_id = mode_gateway
+    original_get = gateway.get
+
+    def readback_unreachable(url, **kwargs):
+        if "POST" in gateway.events and url.name == "5004":
+            gateway.events.append(url.name)
+            raise aiohttp.ConnectionTimeoutError
+        return original_get(url, **kwargs)
+
+    with (
+        patch.object(gateway, "get", readback_unreachable),
+        pytest.raises(HomeAssistantError) as error,
+    ):
+        await select(hass, entity_id, "heating")
+
+    assert error.value.translation_key == "mode_unknown"
+    assert gateway.mode == 4
+    checks = ["identity", "config", "5004"]
+    assert gateway.events == [*checks, "POST", "5004", *checks]
+    assert hass.states.is_state(entity_id, "unavailable")
+
+
 @pytest.mark.parametrize(
     ("status", "apply", "timeouts", "reason", "state"),
     [
@@ -199,7 +276,7 @@ async def test_inflight_poll_cannot_undo_readback(
     started = asyncio.Event()
     finish = asyncio.Event()
 
-    async def slow_poll(*args):
+    async def slow_poll(*args, **kwargs):
         data = await gateway.snapshot()
         started.set()
         await finish.wait()

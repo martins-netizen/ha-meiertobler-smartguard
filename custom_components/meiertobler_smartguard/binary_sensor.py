@@ -21,6 +21,8 @@ else:
     # The public export also exists before HA moved the enum to const.py.
     from homeassistant.components.binary_sensor import BinarySensorDeviceClass
 
+PARALLEL_UPDATES = 0
+
 DESCRIPTIONS = (
     BinarySensorEntityDescription(
         key="buffer_heater_manual",

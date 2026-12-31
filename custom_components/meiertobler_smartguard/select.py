@@ -19,6 +19,8 @@ from .const import (
 from .data import SmartGuardConfigEntry
 from .entity import SmartGuardEntity
 
+PARALLEL_UPDATES = 1
+
 _VALUE_TO_OPTION = {
     value: option for option, value in HK60_SELECTED_MODE_TO_VALUE.items()
 }

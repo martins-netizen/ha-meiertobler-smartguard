@@ -82,6 +82,11 @@ the gateway address and keep HK60.
    trying again. If you switch circuits, review dashboards and automations that
    use the earlier circuit's entities.
 
+Home Assistant validates the selection before saving. A changed address or
+circuit reloads the same entry once. Saving an unchanged, loaded entry does
+not restart it. You can still correct the address when the old gateway address
+is unreachable. Cancelling leaves the saved settings in place.
+
 To change holiday dates, use [Configure on the HK60 gateway entry](#enter-holiday-dates).
 
 ## Older HA: install with HACS

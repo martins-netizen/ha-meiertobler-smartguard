@@ -39,7 +39,7 @@ def _runtime_entry(
 ) -> tuple[MockConfigEntry, MagicMock, SmartGuardCoordinator]:
     """Attach deterministic runtime data to a config entry."""
     client = MagicMock(spec=SmartGuardApiClient)
-    client.async_set_hk60_selected_mode = AsyncMock(return_value=0)
+    client.async_set_hk60_selected_mode = AsyncMock(side_effect=lambda _, value, **kwargs: value)
     coordinator = SmartGuardCoordinator(
         hass,
         config_entry,
@@ -150,8 +150,9 @@ async def test_select_writes_and_refreshes(
     await select.async_select_option("heating")
 
     client.async_set_hk60_selected_mode.assert_awaited_once_with(
-        TEST_SERIAL_NUMBER,
+        TEST_IDENTITY,
         4,
+        expected=0,
     )
     coordinator.async_request_refresh.assert_awaited_once_with()
 
@@ -167,7 +168,7 @@ async def test_select_same_option_only_refreshes(
 
     await select.async_select_option("auto")
 
-    client.async_set_hk60_selected_mode.assert_not_awaited()
+    client.async_set_hk60_selected_mode.assert_awaited_once_with(TEST_IDENTITY, 0, expected=0)
     coordinator.async_request_refresh.assert_awaited_once_with()
 
 
@@ -208,3 +209,13 @@ async def test_select_maps_write_errors(
 
     assert raised.value.translation_key == translation_key
     coordinator.async_request_refresh.assert_not_awaited()
+
+
+async def test_no_write_from_invalid_mode(hass, config_entry):
+    entry, client, coordinator = _runtime_entry(hass, config_entry)
+    select = SmartGuardModeSelect(entry)
+    coordinator.async_set_updated_data({})
+    with pytest.raises(HomeAssistantError) as error:
+        await select.async_select_option("heating")
+    assert error.value.translation_key == "write_failed"
+    client.async_set_hk60_selected_mode.assert_not_awaited()

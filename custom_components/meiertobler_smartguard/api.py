@@ -64,8 +64,36 @@ class SmartGuardUnsupportedDeviceError(SmartGuardError):
     """The endpoint is not a supported SmartGuard gateway."""
 
 
-class SmartGuardWriteVerificationError(SmartGuardError):
-    """The gateway did not confirm a requested write."""
+class SmartGuardModeError(SmartGuardError):
+    """A mode transaction stopped with a known or unavailable device state."""
+
+    reason = "mode_unknown"
+
+    def __init__(self, actual: int | None = None) -> None:
+        super().__init__(self.reason)
+        self.actual = actual
+
+
+class SmartGuardModeConflictError(SmartGuardModeError):
+    """The selected mode changed before the request."""
+
+    reason = "mode_conflict"
+
+
+class SmartGuardWriteVerificationError(SmartGuardModeError):
+    """The gateway returned a mode other than the one requested."""
+
+    reason = "write_not_confirmed"
+
+
+class SmartGuardModeUnattributedError(SmartGuardModeError):
+    """Readback matches, but the gateway never acknowledged this command."""
+
+    reason = "mode_unattributed"
+
+
+class SmartGuardWriteRejectedError(SmartGuardInvalidResponseError):
+    """The gateway explicitly refused a write."""
 
 
 class SmartGuardHolidayChangedError(SmartGuardError):
@@ -301,52 +329,86 @@ class SmartGuardApiClient:
             raise SmartGuardInvalidResponseError("datapoint outside documented range")
         return numeric
 
-    async def async_set_hk60_selected_mode(
-        self,
-        serial_number: str,
-        value: int,
-    ) -> int:
-        """Write one allowed HK60 mode and verify it through an immediate readback."""
-        if isinstance(value, bool) or value not in HK60_SELECTED_MODE_TO_VALUE.values():
-            raise ValueError("unsupported HK60 mode")
-
-        async with self._write_lock:
-            await self._async_post_value(
-                HK60_SELECTED_MODE_DATA_POINT.path(serial_number),
-                value,
-            )
-            confirmed = await self.async_read_datapoint(
-                serial_number,
-                HK60_SELECTED_MODE_DATA_POINT,
-            )
-
-        if confirmed != value:
-            raise SmartGuardWriteVerificationError("written mode was not confirmed")
-        return value
-
-    async def async_read_hk60_holiday_state(
+    async def _async_require_hk60(
         self, identity: SmartGuardIdentity
-    ) -> HolidayState:
-        """Verify the target and read a stable pair without changing any setting."""
+    ) -> dict[str, Any]:
+        """Check the complete identity and the selected module before writing."""
         if await self.async_get_identity() != identity:
             raise SmartGuardHolidayChangedError("gateway identity changed")
-        config = await self._async_get_json(
-            f"/api/v1/{EXPECTED_DEVICE_TYPE}/{identity.serial_number}/1/2/config"
+        config = await self._async_get_subsystem_config(
+            identity.serial_number, HEATING_CIRCUIT_PATHS[HeatingCircuit.HK60]
         )
         if config.get("enabled") is not True:
             raise SmartGuardInvalidResponseError("HK60 is not enabled")
-        previous = await self._async_read_holiday_period(identity.serial_number)
+        return config
+
+    async def _async_read_mode(self, identity: SmartGuardIdentity) -> int:
+        """Reject future options as well as malformed readings."""
         mode = await self.async_read_datapoint(
             identity.serial_number, HK60_SELECTED_MODE_DATA_POINT
         )
         if mode not in HK60_SELECTED_MODE_TO_VALUE.values():
             raise SmartGuardInvalidResponseError("unknown selected mode")
+        return cast("int", mode)
+
+    async def async_set_hk60_selected_mode(
+        self,
+        identity: SmartGuardIdentity,
+        value: int,
+        *,
+        expected: int,
+    ) -> int:
+        """Check the source under the holiday lock and issue at most one POST."""
+        if (
+            type(value) is not int
+            or value not in HK60_SELECTED_MODE_TO_VALUE.values()
+        ):
+            raise ValueError("unsupported HK60 mode")
+
+        async with self._write_lock:
+            await self._async_require_hk60(identity)
+            current = await self._async_read_mode(identity)
+            if current != expected:
+                raise SmartGuardModeConflictError(current)
+            if current == value:
+                return current
+
+            acknowledged = False
+            try:
+                await self._async_post_value(
+                    HK60_SELECTED_MODE_DATA_POINT.path(identity.serial_number), value
+                )
+                acknowledged = True
+                actual = await self._async_read_mode(identity)
+            except SmartGuardWriteRejectedError:
+                raise
+            except SmartGuardError:
+                # Recover with reads only, including a fresh target check.
+                try:
+                    await self._async_require_hk60(identity)
+                    actual = await self._async_read_mode(identity)
+                except SmartGuardError as err:
+                    raise SmartGuardModeError from err
+                if not acknowledged:
+                    if actual == value:
+                        raise SmartGuardModeUnattributedError(actual) from None
+                    raise SmartGuardModeError(actual) from None
+
+            if actual != value:
+                raise SmartGuardWriteVerificationError(actual)
+            return actual
+
+    async def async_read_hk60_holiday_state(
+        self, identity: SmartGuardIdentity
+    ) -> HolidayState:
+        """Verify the target and read a stable pair without changing any setting."""
+        config = await self._async_require_hk60(identity)
+        previous = await self._async_read_holiday_period(identity.serial_number)
+        mode = await self._async_read_mode(identity)
         period = await self._async_read_holiday_period(identity.serial_number)
         if period != previous:
             raise SmartGuardHolidayChangedError("holiday period changed while reading")
-        return HolidayState(
-            period, cast("int", mode), normalize_module_label(config.get("label"))
-        )
+        return HolidayState(period, mode, normalize_module_label(config.get("label")))
 
     async def _async_read_holiday_period(self, serial_number: str) -> HolidayPeriod:
         """Read only the two observed date points; reject unknown unset markers."""
@@ -437,6 +499,8 @@ class SmartGuardApiClient:
             ) as response:
                 if response.status >= 500:
                     raise SmartGuardConnectionError("gateway server error")
+                if response.status in (400, 401, 403, 404, 405, 409, 422):
+                    raise SmartGuardWriteRejectedError("write rejected")
                 if not 200 <= response.status < 300:
                     raise SmartGuardInvalidResponseError(
                         f"unexpected HTTP status {response.status}"

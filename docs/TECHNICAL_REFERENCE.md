@@ -61,9 +61,19 @@ See the [response contract](AUTOMATION_EXAMPLES.md#discover-write-capabilities).
 
 The allowlisted options are `auto`, `normal`, `reduced`, `frost_protection`,
 `heating` and `cooling`. Home Assistant translates these stable internal values
-for display. Each changed option is written to datapoint `5004`, read back
-immediately and followed by a coordinated refresh. A successful HTTP response
-alone does not confirm a write, and state is not changed optimistically.
+for display. In development builds after 0.10.0, every selection checks the
+gateway identity, enabled HK60 module and current mode under the same lock as
+holiday edits. A local change stops the command, including a change to the
+requested mode. An unchanged target needs no POST. Other requests send one
+POST to `5004` and verify the result by reading the mode immediately.
+
+If communication fails during the POST or readback, the client rechecks the
+target and mode once using GET only. A matching mode after a lost POST response
+does not establish who changed it. The action reports that distinction to
+prevent automatic ownership. An unreadable result makes the mode unavailable
+until polling recovers. An earlier poll cannot overwrite a newer verification.
+The gateway offers no atomic comparison with other controllers. Selected mode
+does not establish the effective mode or physical heating output.
 
 The release also offers a guided [whole-period holiday editor](HOLIDAY_MODE_PLAN.md).
 It writes only observed start/end points after explicit confirmation and fresh

@@ -26,8 +26,9 @@ The graphic is an illustrative feature overview, not a live installation screens
   sensors are read-only. Mode control and the holiday editor are specific to HK60.
 - **Controller:** outdoor temperature, Smart Grid status and three fault inputs.
 - **HK60 mode control:** Auto, Normal, Reduced, Frost protection, Heating and
-  Cooling. Every write is immediately read back; an unconfirmed change reports
-  an error.
+  Cooling. The [development version](docs/TECHNICAL_REFERENCE.md#hk60-writes)
+  checks for local changes even when the requested mode already appears selected.
+  It never repeats a write automatically.
 - **HK60 holidays:** two read-only date sensors and a whole-period editor with
   explicit confirmation, source checks and readback of both dates.
 - **Optional storage:** heating-buffer and hot-water temperatures, reported

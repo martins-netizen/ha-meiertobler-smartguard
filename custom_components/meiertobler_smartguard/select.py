@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .api import SmartGuardError, SmartGuardWriteVerificationError
+from .api import SmartGuardError, SmartGuardModeError, SmartGuardWriteRejectedError
 from .const import (
     DOMAIN,
     HK60_MODE_SELECT_KEY,
@@ -43,7 +43,7 @@ class SmartGuardModeSelect(SmartGuardEntity, SelectEntity):
         super().__init__(entry, HK60_MODE_SELECT_KEY)
         self._attr_options = list(HK60_SELECTED_MODE_OPTIONS)
         self._client = entry.runtime_data.client
-        self._serial_number = entry.runtime_data.identity.serial_number
+        self._identity = entry.runtime_data.identity
 
     @property
     def current_option(self) -> str | None:
@@ -67,25 +67,29 @@ class SmartGuardModeSelect(SmartGuardEntity, SelectEntity):
                 translation_placeholders={"option": option},
             )
 
-        value = HK60_SELECTED_MODE_TO_VALUE[option]
-        if self.current_option == option:
-            await self.coordinator.async_request_refresh()
-            return
-
+        current = self.current_option
+        if current is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="write_failed")
         try:
-            await self._client.async_set_hk60_selected_mode(
-                self._serial_number,
-                value,
+            actual = await self._client.async_set_hk60_selected_mode(
+                self._identity,
+                HK60_SELECTED_MODE_TO_VALUE[option],
+                expected=HK60_SELECTED_MODE_TO_VALUE[current],
             )
-        except SmartGuardWriteVerificationError as err:
+        except SmartGuardModeError as err:
+            self.coordinator.publish_mode(err.actual)
             raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="write_not_confirmed",
+                translation_domain=DOMAIN, translation_key=err.reason
             ) from err
         except SmartGuardError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
-                translation_key="write_failed",
+                translation_key=(
+                    "mode_rejected"
+                    if isinstance(err, SmartGuardWriteRejectedError)
+                    else "write_failed"
+                ),
             ) from err
 
+        self.coordinator.publish_mode(actual)
         await self.coordinator.async_request_refresh()

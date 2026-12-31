@@ -148,8 +148,12 @@ interface can also write the same physical datapoint.
    select control the datapoint concurrently.
 3. Review Home Assistant automation traces around the failed write and disable
    competing automations temporarily.
-4. Retry once from the integration select. If readback still fails, collect
-   sanitized diagnostics and debug logs for a bug report.
+4. Check the actual selection at the gateway before making any new request.
+   Development builds after 0.10.0 distinguish a failed pre-check or conflict
+   (nothing sent), a rejection, a different readback and an uncertain outcome.
+   A matching mode without acknowledgement may have another source. Do not
+   retry automatically or assume that an automation owns this change.
+5. If confirmation keeps failing, collect sanitized diagnostics for a bug report.
 
 ## The SmartGuard password is not requested
 

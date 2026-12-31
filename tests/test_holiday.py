@@ -455,6 +455,24 @@ async def test_native_editor_requires_explicit_confirmation_and_keeps_options_pr
     assert config_entry.data == {CONF_HOST: TEST_HOST}
 
 
+@pytest.mark.parametrize(
+    ("language", "labels"),
+    [
+        ("de", ["Auto", "Normal", "Reduziert", "Frostschutz", "Heizen", "Kühlen"]),
+        ("en", ["Auto", "Normal", "Reduced", "Frost protection", "Heating", "Cooling"]),
+    ],
+)
+async def test_editor_translates_all_modes(hass, config_entry, editor, language, labels):
+    """Show the select's display label in the Home Assistant system language."""
+    hass.config.language = language
+    for mode, label in enumerate(labels):
+        editor["read"].return_value = HolidayState(OLD, mode, "Floor heating")
+        result = await stage(hass, config_entry)
+        assert result["description_placeholders"]["mode"] == label
+        hass.config_entries.options.async_abort(result["flow_id"])
+    editor["write"].assert_not_awaited()
+
+
 async def test_unloaded_entry_cannot_edit(hass, config_entry):
     result = await hass.config_entries.options.async_init(config_entry.entry_id)
     assert result["reason"] == "not_loaded"

@@ -229,7 +229,11 @@ async def test_reconfigure_preserves_registry_and_clears_issue_after_reload(
         )
         assert recovered["type"] is FlowResultType.FORM
         assert recovered["step_id"] == "confirm_heating_circuit"
-        assert recovered["description_placeholders"] == {"circuit": "HK60"}
+        assert recovered["description_placeholders"] == {
+            "circuit": "HK60",
+            "unreadable": "—",
+            "disabled": "HK50, HK70",
+        }
         assert config_entry.data[CONF_HOST] == TEST_HOST
         assert _issues(issue_registry)
 

@@ -160,7 +160,10 @@ by Meier Tobler AG. See the [security policy](SECURITY.md).
 
 The development [night blueprint](docs/AUTOMATION_EXAMPLES.md) now checks the
 origin of delayed confirmations and leaves a notice for unresolved requests.
-Imported copies require a separate update.
+It checks a restored marker against the known selection on startup, reload
+and re-enabling. These checks never change the selected mode.
+This blueprint requires the matching integration with the night marker
+trigger. Wait for a compatible release before re-importing it.
 
 ## Guides and support
 

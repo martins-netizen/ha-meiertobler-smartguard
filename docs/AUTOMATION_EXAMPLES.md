@@ -54,6 +54,11 @@ temperature is low enough. A persistent ownership helper records a confirmed
 change made by this automation. Morning recovery leaves manually selected
 heating alone when that marker is off.
 
+**Compatibility** · This development blueprint requires the matching
+SmartGuard integration with the `meiertobler_smartguard` automation
+trigger. Version 0.10.0 does not provide it. Wait for a compatible release
+before importing this blueprint. Existing imported copies are unchanged.
+
 ### 1. Create the two helpers
 
 Under **Settings > Devices & services > Helpers > Create helper > Toggle**,
@@ -153,9 +158,25 @@ use_blueprint:
 | A night safeguard fails, temperature missing/non-finite or unit not °C | No mode change |
 | Morning, marker on and mode still `heating` | Select `auto`; clear marker after reported `auto` |
 | Morning, manually selected `heating` with marker off | No mode change |
-| Another known mode is selected | Clear marker; preserve the selected mode |
+| A different known mode is selected or already present when the automation loads | Clear the marker and preserve the selection |
 | Select `unknown`/`unavailable` | No mode write; retain marker until mode can be read |
 | Enable turned off after a confirmed night override | No new override; morning recovery of the owned change still runs |
+
+The SmartGuard trigger checks the current selection whenever the automation
+attaches, including startup, reload and re-enabling. It watches only the
+configured select and marker, and checks when the helper service is ready.
+If it sees `auto`, `normal`, `reduced`, `frost_protection` or `cooling` while
+the marker is on or missing, it remembers that the old claim is no longer
+valid. Even a switch to Heating before the marker appears cannot revive
+that claim. A missing or unknown selection defers clearing the marker.
+Only the blueprint turns the marker off. Reconciliation issues no mode
+command and never replays a missed time trigger.
+
+The pending observation belongs to the active trigger. It is discarded
+when the marker is off or the trigger detaches. A fresh attachment checks
+the current selection again. If the automation was stopped before its
+marker returned and only Heating is now visible, the earlier change
+cannot be reconstructed. Check the marker before the scheduled return.
 
 Selecting **Heating again while Heating is already selected** produces no
 distinguishable state change. To keep heating manually beyond the morning
@@ -182,7 +203,7 @@ return retains existing ownership. Inspect the automation trace.
 
 The development version keeps the existing inputs and adds confirmation
 checks and persistent notices. Re-import the blueprint separately after
-updating the integration to a version with verified source-mode checks.
+updating the integration to a version with the night marker trigger.
 A Marketplace/HACS update leaves imported blueprints unchanged. Review all
 inputs after re-importing.
 
@@ -206,8 +227,9 @@ replace an existing automation.
 ### Verification scope
 
 Automated tests use Home Assistant's GitHub importer with mocked HTTP content,
-schema/input validation, time/state triggers, helper restoration and simulated
-select services. No gateway is contacted and no real operating mode is changed.
+schema/input validation, time and state triggers, automation reload and
+re-enabling, late helper restoration, and a loaded select with simulated
+gateway responses. No gateway is contacted and no real operating mode is changed.
 
 The existing production night automation has separate field evidence. These
 tests do not prove a new user's UI import/setup or replacement of a production

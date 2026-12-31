@@ -5,6 +5,9 @@ blueprint:
     Raumtemperaturgrenze. Morgens geht die Automation nach ihrem eigenen
     Nachtwechsel wieder auf Auto zurück.
 
+    Diese Fassung benötigt die SmartGuard-Integration mit dem Auslöser
+    für den Nachtmerker. Prüfe vor dem Import die installierte Version.
+
     **Einrichtung:** Gehe die Abschnitte 1 bis 4 durch. Lass die beiden Schalter
     während der Einrichtung ausgeschaltet. Die Freigabe schaltest du erst ein,
     wenn diese Automation die Nachtumschaltung übernehmen soll.
@@ -138,14 +141,9 @@ triggers:
   - trigger: time
     at: !input auto_time
     id: return_auto
-  - trigger: state
-    entity_id: !input mode_select
-    to:
-      - auto
-      - normal
-      - reduced
-      - frost_protection
-      - cooling
+  - trigger: meiertobler_smartguard
+    mode_select: !input mode_select
+    override_helper: !input override_helper
     id: clear_override
 
 conditions:

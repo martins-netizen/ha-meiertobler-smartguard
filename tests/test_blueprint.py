@@ -377,6 +377,14 @@ async def test_existing_ownership_blocks_another_night_override(
     hass: HomeAssistant,
 ) -> None:
     """An unresolved previous override cannot silently acquire new ownership."""
-    writes = await _setup_automation(hass, owned=True)
+    writes = await _setup_automation(hass)
+    # Set ownership after startup, with all other night safeguards satisfied.
+    await hass.services.async_call(
+        "input_boolean",
+        "turn_on",
+        {"entity_id": BLUEPRINT_INPUTS["override_helper"]},
+        blocking=True,
+    )
+    assert hass.states.is_state(BLUEPRINT_INPUTS["override_helper"], "on")
     await _trigger(hass, "select_heating")
     assert writes == []

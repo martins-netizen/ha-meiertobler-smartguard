@@ -10,6 +10,16 @@ Use **Settings → Marketplace** on supported HA releases. For HA 2026.9 or
 
 For each new release:
 
+- Record the full candidate commit and tree, annotated tag target, workflow
+  URL and run attempt. Both HA suites, the strict package audit and packaging
+  must refer to that revision. Check both HA versions against their matching
+  fixtures. A different SHA requires fresh evidence even when versions match.
+- Stop on any active or unknown package result. Record the number of checked
+  package/version pairs and the affected pins. A regular PR warning or an
+  earlier daily run cannot authorize a tag. Confirm that the latest stable
+  Core supports any proposed dependency fix before changing the test lock.
+  Keep the supported minimum and isolated fixture checks intact.
+
 - Verify that the advertised Core minimum in `hacs.json` has a complete,
   passing test run with the matching Home Assistant fixture package.
 - Keep README, installation instructions and the changelog consistent with

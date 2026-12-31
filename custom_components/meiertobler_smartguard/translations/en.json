@@ -1,5 +1,21 @@
 {
   "title": "Meier Tobler SmartGuard",
+  "triggers": {
+    "_": {
+      "name": "Night marker no longer valid",
+      "description": "Fires when a mode other than heating has been observed and the active night marker can be cleared.",
+      "fields": {
+        "mode_select": {
+          "name": "Operating mode",
+          "description": "The SmartGuard HK60 mode selection to monitor."
+        },
+        "override_helper": {
+          "name": "Night marker",
+          "description": "The toggle that records when this automation switched to heating overnight."
+        }
+      }
+    }
+  },
   "services": {
     "get_write_capabilities": {
       "name": "Get write capabilities",

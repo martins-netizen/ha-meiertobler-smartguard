@@ -72,7 +72,66 @@ transaction; the exact intermediate period is shown before confirmation.
 Physical holiday behavior remains unverified. No generic write service or
 editable temperature entity bypasses the flow. Gateway requests refuse redirects.
 
+## Poll timing and availability
+
+The development version gives each serial poll **30 seconds in total**.
+The 60-second coordinator interval and 10-second individual request timeout
+are unchanged. The eight core reads always come first. If they cannot
+finish, the update fails. If the budget runs out later, the coordinator
+receives the core set and completed optional values. Missing readings
+become unavailable at that update. The next poll starts its optional reads
+with the next module, and the interrupted module resumes with the next
+point after a fresh configuration check. These cursors prevent a single
+slow endpoint from permanently blocking the rest. There is no extra retry
+or parallel traffic. Cancellation during unload still propagates.
+
+Only the heat pump profile ID can be reused. A fresh, enabled controller
+configuration and the same serial number are required on every poll.
+The previous sample must be less than 270 seconds old to leave the full
+poll budget within five minutes at handoff. A missed or invalid reading or
+a disabled module clears this cache. All other readings, including fault
+flags, holiday dates and modes, require a response in the current poll.
+
+### Timing comparison
+
+Synthetic elapsed seconds from the first request to coordinator handoff,
+shown as median / 95th percentile / maximum. Each row uses 100 consecutive
+HK60 cycles with all modules enabled. GET latency increases from 25 to
+124 ms in 1 ms steps, with 60 seconds between cycles. The percentile uses
+the 95th ordered result. The simulator advances an event loop clock, with
+no live network traffic.
+
+| Simulated requests | Previous seconds | Bounded seconds | GETs per bounded poll |
+| --- | --- | --- | --- |
+| Normal | 3.800 / 6.069 / 6.324 | 3.750 / 5.950 / 6.200 | 50–51 |
+| Extra 1.5 s per optional GET including module checks | 68.300 / 70.569 / 70.824 | 30 / 30 / 30 | 26–28 |
+| All module checks time out at 10 s | 60.596 / 60.952 / 60.992 | 30 / 30 / 30 | 11 |
+
+The 30-second limit leaves half the nominal interval for scheduling
+and recovery. In the simulated runs it accommodates all normal cycles
+and caps both slow scenarios. Actual event loop scheduling and request
+cancellation can add overhead. These results do not establish timing
+on a physical gateway.
+
 ## Diagnostics
+
+`budget_exhausted` identifies a poll stopped by the shared deadline.
+The interrupted request counts as a failure in its group. Unstarted
+requests are excluded. `profile_age_seconds` reports the profile's age
+at handoff, or null when no profile was available.
+
+Under `coordinator.last_poll`, the most recent cycle reports GET counts,
+failures and elapsed seconds separately for `core`, `modules` (configuration)
+and `optional` (datapoints). A failed validation or interrupted request
+counts as a failure. A disabled module is a successful configuration read.
+Setup identity and version checks, interactive reads and writes are excluded.
+
+`duration_seconds` measures the cycle. `oldest_core_age_seconds` measures
+elapsed time from the first successful core response to handing the snapshot
+to the coordinator. It is null when the core set could not be supplied.
+These monotonic durations do not establish sensor sampling times at the
+gateway or frontend display latency. Each cycle replaces the previous
+measurement in memory. No additional GET or history store is needed.
 
 From **0.10.0**, one optional GET to `/api/v1/system/device/versions` reads the
 gateway versions at setup and reload. Home Assistant shows valid firmware and

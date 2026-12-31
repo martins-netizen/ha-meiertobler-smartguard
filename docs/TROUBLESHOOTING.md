@@ -85,6 +85,10 @@ One or more SmartGuard entities show `unavailable` after they previously worked.
 
 The coordinator marks entities unavailable when the scheduled gateway update
 fails. The integration retries automatically on the next 60-second update.
+If only some readings disappear, inspect `coordinator.last_poll` in the
+downloaded diagnostics. When `budget_exhausted` is true, slow responses
+exceeded the [shared deadline](TECHNICAL_REFERENCE.md#poll-timing-and-availability).
+Missing fault states cannot be interpreted as cleared faults.
 
 ### Resolution
 

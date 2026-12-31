@@ -45,6 +45,7 @@ async def test_config_entry_diagnostics_redact_identifiers(
             "parameters": TEST_VERSIONS.parameters,
         },
         "coordinator": {
+            "last_poll": None,
             "last_update_success": True,
             "data": TEST_SNAPSHOT,
         },

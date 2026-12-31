@@ -14,6 +14,8 @@ uses stable semantic versions for release candidates and published releases.
 - Test Home Assistant Core 2026.12.2 (minimum) and 2026.12.4 (current)
   separately with matching official fixtures. The dependency audit still
   checks every locked package.
+- Offer an optional read-only entry setting to block mode and holiday
+  writes while keeping sensor readings available.
 
 ## [0.10.0] - Release candidate
 

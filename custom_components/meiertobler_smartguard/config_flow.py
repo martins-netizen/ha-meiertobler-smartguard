@@ -16,6 +16,7 @@ from homeassistant.config_entries import (
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -35,16 +36,17 @@ from .api import (
 from .const import (
     CONF_HEATING_CIRCUIT,
     CONF_HOST,
+    CONF_READ_ONLY,
     DOMAIN,
     ENUM_STATES,
     MODEL,
     HeatingCircuit,
 )
+from .data import is_read_only
 from .entity import _circuit_display_name
 from .holiday_flow import SmartGuardHolidayOptionsFlow
 
 _LOGGER = logging.getLogger(__name__)
-_HOST_SCHEMA = probatio.Schema({probatio.Required(CONF_HOST): TextSelector()})
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +82,8 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
     MINOR_VERSION = 1
 
     _gateway: _DiscoveredGateway
+    _previous_read_only: bool | None = None
+    _read_only = False
 
     @staticmethod
     @callback
@@ -110,11 +114,15 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Validate the gateway and offer its readable circuits."""
         step_id = "user" if entry is None else "reconfigure"
+        if self._previous_read_only is None:
+            self._previous_read_only = entry is not None and is_read_only(entry)
+            self._read_only = self._previous_read_only
         if user_input is None:
             return self._show_host_form(
                 step_id, entry.data[CONF_HOST] if entry is not None else None
             )
 
+        self._read_only = user_input.get(CONF_READ_ONLY, self._read_only) is not False
         submitted_host = user_input[CONF_HOST]
         try:
             host = normalize_host(submitted_host)
@@ -156,10 +164,16 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] | None = None,
     ) -> ConfigFlowResult:
         """Return the initial form with the current address prefilled."""
+        schema = probatio.Schema(
+            {
+                probatio.Required(CONF_HOST): TextSelector(),
+                probatio.Required(CONF_READ_ONLY, default=self._read_only): BooleanSelector(),
+            }
+        )
         return self.async_show_form(
             step_id=step_id,
             data_schema=self.add_suggested_values_to_schema(
-                _HOST_SCHEMA, {CONF_HOST: host} if host is not None else None
+                schema, {CONF_HOST: host} if host is not None else None
             ),
             errors=errors,
             last_step=False,
@@ -262,9 +276,18 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         if type(status) is not int or status not in ENUM_STATES[status_key]:
             return "heating_circuit_unavailable"
 
-        data = {CONF_HOST: gateway.host, CONF_HEATING_CIRCUIT: circuit.value}
+        data: dict[str, Any] = {
+            CONF_HOST: gateway.host,
+            CONF_HEATING_CIRCUIT: circuit.value,
+        }
+        if self._read_only:
+            data[CONF_READ_ONLY] = True
         if self.source == SOURCE_RECONFIGURE:
             self._abort_if_unique_id_mismatch(reason="wrong_device")
+            if is_read_only(self._get_reconfigure_entry()) != self._previous_read_only:
+                return self.async_abort(reason="access_changed")
+            if CONF_READ_ONLY in self._get_reconfigure_entry().data:
+                data[CONF_READ_ONLY] = self._read_only
             return self.async_update_reload_and_abort(
                 self._get_reconfigure_entry(), data_updates=data
             )

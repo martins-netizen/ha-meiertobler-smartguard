@@ -19,10 +19,12 @@
         "submit": "Find circuits",
         "description": "Enter the local address of your SmartGuard 2.0. Home Assistant will look for heating and cooling circuits at this address. Use a restricted local network. The connection uses unencrypted HTTP without authentication.",
         "data": {
-          "host": "Host or IP address"
+          "host": "Host or IP address",
+          "read_only": "Read only"
         },
         "data_description": {
-          "host": "Enter only the hostname or IP address, without http://, path, port, or credentials."
+          "host": "Enter only the hostname or IP address, without http://, path, port, or credentials.",
+          "read_only": "Block mode control and holiday editing for this entry. Automations using these controls will stop working."
         }
       },
       "reconfigure": {
@@ -30,10 +32,12 @@
         "submit": "Find circuits",
         "description": "To change only the circuit, keep the current address. To change the address, enter the new address of the same SmartGuard device. Select Find circuits, then confirm or choose the circuit.",
         "data": {
-          "host": "Host or IP address"
+          "host": "Host or IP address",
+          "read_only": "Read only"
         },
         "data_description": {
-          "host": "Enter only the hostname or IP address, without http://, path, port, or credentials."
+          "host": "Enter only the hostname or IP address, without http://, path, port, or credentials.",
+          "read_only": "Block mode control and holiday editing for this entry. Automations using these controls will stop working."
         }
       },
       "confirm_heating_circuit": {
@@ -63,7 +67,8 @@
       "already_configured": "This SmartGuard device already has an entry. Open **Settings → Devices & services → Integrations → Meier Tobler SmartGuard**. In the row named **SmartGuard 2.0** (or the name you gave the entry), choose **⋮ → Reconfigure**.",
       "wrong_device": "A different SmartGuard device answered. Enter the address of the device assigned to this entry.",
       "reconfigure_successful": "SmartGuard was reconfigured successfully.",
-      "gateway_changed": "A different SmartGuard device now answers at this address. Start the configuration again."
+      "gateway_changed": "A different SmartGuard device now answers at this address. Start the configuration again.",
+      "access_changed": "Write protection changed while this form was open. Reopen Reconfigure and check the setting."
     }
   },
   "exceptions": {
@@ -421,7 +426,8 @@
       "period_ended": "The proposed period has already ended. Nothing was written. Choose a new end time.",
       "write_unknown": "The write could not be fully verified and the current period could not be read. A partial change is possible. Check both dates and the operating mode directly in SmartGuard before making another confirmed request. No automatic retry or rollback was performed.",
       "write_incomplete": "The write was not fully confirmed. Last verified start / end: {actual}. Check both dates and the operating mode directly in SmartGuard. A partial or concurrent change is possible. No automatic retry or rollback was performed.",
-      "holiday_circuit_not_supported": "Holiday editing is only available for HK60."
+      "holiday_circuit_not_supported": "Holiday editing is only available for HK60.",
+      "read_only": "This entry is read-only. Check the holiday sensors to view the dates."
     }
   }
 }

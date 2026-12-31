@@ -10,6 +10,7 @@ import probatio
 from homeassistant.config_entries import (
     SOURCE_RECONFIGURE,
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
 )
@@ -265,8 +266,11 @@ class SmartGuardConfigFlow(ConfigFlow, domain=DOMAIN):
         data = {CONF_HOST: gateway.host, CONF_HEATING_CIRCUIT: circuit.value}
         if self.source == SOURCE_RECONFIGURE:
             self._abort_if_unique_id_mismatch(reason="wrong_device")
-            return self.async_update_reload_and_abort(
-                self._get_reconfigure_entry(), data_updates=data
-            )
+            entry = self._get_reconfigure_entry()
+            if entry.state is ConfigEntryState.LOADED:
+                # The registered update listener owns reloads for changed entries.
+                return self.async_update_and_abort(entry, data_updates=data)
+            # No listener after unload or failed setup. HA cancels pending retries.
+            return self.async_update_reload_and_abort(entry, data_updates=data)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(title=MODEL, data=data)

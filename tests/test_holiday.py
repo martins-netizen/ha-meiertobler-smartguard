@@ -560,3 +560,16 @@ async def test_native_editor_reports_failure_without_retry(
     assert result["reason"] == reason
     assert editor["write"].await_count == 1
     assert config_entry.options == editor["options"]
+
+
+async def test_confirmed_holiday_does_not_reload_entry(hass, config_entry, editor):
+    """Editing gateway dates leaves the running entry and its options intact."""
+    runtime = config_entry.runtime_data
+    staged = await stage(hass, config_entry)
+    result = await hass.config_entries.options.async_configure(
+        staged["flow_id"], {"confirm": True}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    editor["write"].assert_awaited_once()
+    assert config_entry.runtime_data is runtime

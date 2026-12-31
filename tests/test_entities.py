@@ -44,7 +44,7 @@ def _runtime_entry(
         hass,
         config_entry,
         client,
-        TEST_SERIAL_NUMBER,
+        TEST_IDENTITY,
     )
     coordinator.async_set_updated_data(TEST_SNAPSHOT.copy())
     config_entry.runtime_data = SmartGuardRuntimeData(

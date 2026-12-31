@@ -85,7 +85,7 @@ async def async_setup_entry(
         hass,
         entry,
         client,
-        identity.serial_number,
+        identity,
         circuit,
     )
     await coordinator.async_config_entry_first_refresh()

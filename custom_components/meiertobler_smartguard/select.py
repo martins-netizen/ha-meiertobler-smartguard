@@ -82,9 +82,7 @@ class SmartGuardModeSelect(SmartGuardEntity, SelectEntity):
                 expected=HK60_SELECTED_MODE_TO_VALUE[current],
             )
         except SmartGuardModeError as err:
-            self.coordinator.publish_mode(
-                err.actual, recheck=self._identity if err.actual is None else None
-            )
+            self.coordinator.publish_mode(err.actual)
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.reason
             ) from err

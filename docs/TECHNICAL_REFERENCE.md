@@ -79,13 +79,18 @@ newer mode even when the refresh itself began earlier. A service result
 published during or after that GET takes precedence over its delayed reply.
 A poll waits for an already running service mode read before starting its
 own. The poll releases the read lock before sending its GET, so a delayed
-poll reply cannot block a command.
+poll reply cannot block a command. If a service publishes an interim mode
+and the poll returns to the exact starting snapshot, the coordinator
+notifies listeners of the final state. Identical subsequent polls stay
+silent. A night automation can then see an existing heating selection
+before deciding whether to request a change.
 
-A failed pre-check invalidates the selected mode for both the sensor and
-select. Other cached readings are preserved. After losing a verified mode,
-a poll checks the expected identity and enabled HK60 before accepting a
-known selection again. This adds up to two GETs during recovery only. The
-normal poll budget is unchanged.
+An unknown mode in a poll or a failed pre-check makes both the mode sensor
+and select unavailable. Other valid readings remain available. To restore
+the mode after invalidation or a failed refresh, a poll checks the original
+global device ID, serial number and device type, confirms HK60 is enabled
+and reads a supported selection, including Auto (0). Recovery adds up to
+two GETs. Normal polling still uses at most 51 GETs at the same interval.
 
 The gateway offers no atomic comparison with other controllers. Selected mode
 does not establish the effective mode or physical heating output.

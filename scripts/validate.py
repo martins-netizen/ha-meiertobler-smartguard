@@ -209,6 +209,25 @@ def _validate_documentation(version: str, minimum_ha: str) -> None:
     if "source_url:" in blueprint:
         raise RuntimeError("Blueprint source_url remains gated on the import test")
 
+    for platform, expected in (("sensor", 0), ("binary_sensor", 0), ("select", 1)):
+        module = ast.parse((INTEGRATION / f"{platform}.py").read_text(encoding="utf-8"))
+        declarations = [
+            node.value
+            for node in module.body
+            if isinstance(node, ast.Assign)
+            and any(
+                isinstance(target, ast.Name) and target.id == "PARALLEL_UPDATES"
+                for target in node.targets
+            )
+        ]
+        if (
+            len(declarations) != 1
+            or not isinstance(declarations[0], ast.Constant)
+            or type(declarations[0].value) is not int
+            or declarations[0].value != expected
+        ):
+            raise RuntimeError(f"{platform} requires PARALLEL_UPDATES = {expected}")
+
     quality_scale = (INTEGRATION / "quality_scale.yaml").read_text(encoding="utf-8")
     if "docs-troubleshooting: done" not in quality_scale:
         raise RuntimeError("Troubleshooting quality rule must be marked done")

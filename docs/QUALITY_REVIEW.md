@@ -158,3 +158,60 @@ Re-import can change all automations that use that blueprint. The new ownership
 input must be supplied explicitly; updating the HACS integration alone does not
 update an imported blueprint. Existing production automations are not migrated
 by this repository change.
+
+## Evidence for completed rules
+
+This is a self-assessment. The evidence test checks that each completed rule
+has a review target and that the file still exists. Review the stated behavior
+when the implementation or the HA rule changes. For [parallel updates](https://contributors.home-assistant.io/core/quality-scale/parallel-updates/),
+the coordinator reads both sensor platforms centrally. Setting their limits
+to zero leaves scheduling to the coordinator. The select platform runs one
+action at a time. The client lock remains necessary across mode and holiday
+actions, including callers outside the select platform.
+
+| Rule | File | What to check |
+| --- | --- | --- |
+| `action-setup` | `tests/test_services.py` | Registration without a loaded device |
+| `appropriate-polling` | `custom_components/meiertobler_smartguard/coordinator.py` | Update interval and one snapshot per entry |
+| `brands` | `custom_components/meiertobler_smartguard/brand/icon.png` | Local icon and PNG validation |
+| `common-modules` | `custom_components/meiertobler_smartguard/entity.py` | Shared identity and naming logic |
+| `config-flow-test-coverage` | `tests/test_config_flow.py` | Setup, retry and reconfigure branches |
+| `config-flow` | `custom_components/meiertobler_smartguard/config_flow.py` | User setup with circuit selection |
+| `dependency-transparency` | `custom_components/meiertobler_smartguard/manifest.json` | No additional runtime requirements |
+| `docs-actions` | `docs/AUTOMATION_EXAMPLES.md` | Response-only capability action |
+| `docs-high-level-description` | `README.md` | Purpose and control boundaries |
+| `docs-installation-instructions` | `docs/INSTALLATION.md` | Install and connect |
+| `docs-removal-instructions` | `docs/INSTALLATION.md` | Removal and automation dependencies |
+| `entity-unique-id` | `tests/test_module_labels.py` | Stable IDs on label changes |
+| `has-entity-name` | `tests/test_compact_names.py` | Device and measurement names |
+| `runtime-data` | `custom_components/meiertobler_smartguard/data.py` | Typed config entry |
+| `test-before-configure` | `tests/test_config_flow.py` | Identity and snapshot checks before saving |
+| `test-before-setup` | `tests/test_init.py` | Unavailable identity defers setup |
+| `unique-config-entry` | `tests/test_config_flow.py` | Duplicate device rejected |
+| `action-exceptions` | `tests/test_entities.py` | Invalid options and device errors |
+| `config-entry-unloading` | `tests/test_init.py` | Platform teardown |
+| `docs-configuration-parameters` | `docs/INSTALLATION.md` | Reconfigure the gateway or circuit |
+| `docs-installation-parameters` | `docs/INSTALLATION.md` | Initial address and circuit |
+| `entity-unavailable` | `tests/test_entities.py` | Unknown mode and malformed values |
+| `integration-owner` | `.github/CODEOWNERS` | Compare with the manifest owner |
+| `log-when-unavailable` | `tests/test_coordinator.py` | UpdateFailed reaches HA coordinator logging |
+| `parallel-updates` | `tests/test_quality_evidence.py` | Platform limits and overlapping HA calls |
+| `test-coverage` | `scripts/check_quality_coverage.py` | Every module, statement and branch |
+| `devices` | `tests/test_init.py` | Device registry links and versions |
+| `diagnostics` | `tests/test_diagnostics.py` | Sensitive fields excluded |
+| `docs-data-update` | `docs/TECHNICAL_REFERENCE.md` | Polling order and availability |
+| `docs-known-limitations` | `README.md` | Supported circuits and unverified behavior |
+| `docs-supported-devices` | `README.md` | Gateway and circuit scope |
+| `docs-supported-functions` | `README.md` | Readings and allowed changes |
+| `docs-troubleshooting` | `docs/TROUBLESHOOTING.md` | Symptoms and resolutions |
+| `docs-use-cases` | `docs/AUTOMATION_EXAMPLES.md` | Guarded night control |
+| `entity-category` | `tests/test_entity_defaults.py` | Diagnostic counters |
+| `entity-device-class` | `custom_components/meiertobler_smartguard/sensor.py` | Device classes and units |
+| `entity-disabled-by-default` | `tests/test_entity_defaults.py` | New and existing registry choices |
+| `entity-translations` | `custom_components/meiertobler_smartguard/strings.json` | Compare entity keys in both catalogs |
+| `exception-translations` | `tests/test_entities.py` | Exceptions use matching translation keys |
+| `reconfiguration-flow` | `tests/test_config_flow.py` | Same device on a new address |
+| `repair-issues` | `tests/test_issues.py` | Persistent issues and recovery |
+| `async-dependency` | `custom_components/meiertobler_smartguard/api.py` | Async HTTP and bounded requests |
+| `inject-websession` | `custom_components/meiertobler_smartguard/__init__.py` | HA-managed session passed to client |
+| `strict-typing` | `.github/ha-isolation/suite.sh` | Run mypy with project strict settings |

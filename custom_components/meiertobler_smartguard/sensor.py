@@ -28,6 +28,8 @@ from .const import (
 from .data import SmartGuardConfigEntry
 from .entity import SmartGuardEntity, async_add_optional_entities
 
+PARALLEL_UPDATES = 0
+
 ValueFormatter = Callable[[SmartGuardValue], str | float | int | datetime | None]
 
 

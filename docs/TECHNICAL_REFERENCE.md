@@ -61,9 +61,39 @@ See the [response contract](AUTOMATION_EXAMPLES.md#discover-write-capabilities).
 
 The allowlisted options are `auto`, `normal`, `reduced`, `frost_protection`,
 `heating` and `cooling`. Home Assistant translates these stable internal values
-for display. Each changed option is written to datapoint `5004`, read back
-immediately and followed by a coordinated refresh. A successful HTTP response
-alone does not confirm a write, and state is not changed optimistically.
+for display. In development builds after 0.10.0, every selection checks the
+gateway identity, enabled HK60 module and current mode under the same lock as
+holiday edits. A local change stops the command, including a change to the
+requested mode. An unchanged target needs no POST. Other requests send one
+POST to `5004` and verify the result by reading the mode immediately.
+
+A connection failure or timeout reported by the POST connector before
+transmission means no command was sent. If delivery is uncertain or the
+readback fails, the client rechecks the target and mode once using GET only.
+A matching mode after a lost POST response does not establish who changed it.
+The action reports that distinction to prevent automatic ownership. An
+unreadable result makes the mode unavailable until polling recovers.
+
+The coordinator orders a refresh at its HK60 `5004` request. It can accept a
+newer mode even when the refresh itself began earlier. A service result
+published during or after that GET takes precedence over its delayed reply.
+A poll waits for an already running service mode read before starting its
+own. The poll releases the read lock before sending its GET, so a delayed
+poll reply cannot block a command. If a service publishes an interim mode
+and the poll returns to the exact starting snapshot, the coordinator
+notifies listeners of the final state. Identical subsequent polls stay
+silent. A night automation can then see an existing heating selection
+before deciding whether to request a change.
+
+An unknown mode in a poll or a failed pre-check makes both the mode sensor
+and select unavailable. Other valid readings remain available. To restore
+the mode after invalidation or a failed refresh, a poll checks the original
+global device ID, serial number and device type, confirms HK60 is enabled
+and reads a supported selection, including Auto (0). Recovery adds up to
+two GETs. Normal polling still uses at most 51 GETs at the same interval.
+
+The gateway offers no atomic comparison with other controllers. Selected mode
+does not establish the effective mode or physical heating output.
 
 The release also offers a guided [whole-period holiday editor](HOLIDAY_MODE_PLAN.md).
 It writes only observed start/end points after explicit confirmation and fresh

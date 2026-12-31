@@ -74,10 +74,10 @@
       "message": "The operating mode {option} is not supported."
     },
     "write_failed": {
-      "message": "SmartGuard could not change the operating mode."
+      "message": "The device, HK60 or current mode could not be verified. No command was sent."
     },
     "write_not_confirmed": {
-      "message": "SmartGuard did not confirm the requested operating mode."
+      "message": "SmartGuard reported a different mode after the command. Check the gateway."
     },
     "invalid_host": {
       "message": "The saved SmartGuard address is invalid. Check Settings > System > Repairs."
@@ -90,6 +90,21 @@
     },
     "invalid_circuit": {
       "message": "The saved heating or cooling circuit is invalid. Reconfigure the integration and choose an available circuit."
+    },
+    "mode_conflict": {
+      "message": "The mode changed at the gateway. No command was sent. Check the current mode."
+    },
+    "mode_not_sent": {
+      "message": "The connection to SmartGuard could not be established. No command was sent."
+    },
+    "mode_rejected": {
+      "message": "SmartGuard rejected the operating mode command."
+    },
+    "mode_unknown": {
+      "message": "The command may have taken effect. Check the gateway before requesting another change."
+    },
+    "mode_unattributed": {
+      "message": "The requested mode is active, but the gateway did not acknowledge this command. Check before making further changes."
     }
   },
   "entity": {

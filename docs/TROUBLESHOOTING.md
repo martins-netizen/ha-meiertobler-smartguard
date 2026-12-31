@@ -140,6 +140,12 @@ The integration writes only a verified option and immediately reads datapoint
 value. A second automation, the old YAML/REST select, or the SmartGuard user
 interface can also write the same physical datapoint.
 
+If the gateway identity, enabled HK60 or current selection cannot be verified
+before a command, the mode sensor and select become unavailable. Wait for
+a poll to verify the original device, circuit and a supported mode again.
+A connection failure before the POST was sent has a separate message.
+A timeout after transmission may mean the gateway applied the change.
+
 ### Resolution
 
 1. Check that the requested option is one of `auto`, `normal`, `reduced`,
@@ -148,8 +154,12 @@ interface can also write the same physical datapoint.
    select control the datapoint concurrently.
 3. Review Home Assistant automation traces around the failed write and disable
    competing automations temporarily.
-4. Retry once from the integration select. If readback still fails, collect
-   sanitized diagnostics and debug logs for a bug report.
+4. Check the actual selection at the gateway before making any new request.
+   Development builds after 0.10.0 distinguish a failed pre-check or conflict
+   (nothing sent), a rejection, a different readback and an uncertain outcome.
+   A matching mode without acknowledgement may have another source. Do not
+   retry automatically or assume that an automation owns this change.
+5. If confirmation keeps failing, collect sanitized diagnostics for a bug report.
 
 ## The SmartGuard password is not requested
 

@@ -16,7 +16,7 @@ from .const import (
     HK60_SELECTED_MODE_TO_VALUE,
     HeatingCircuit,
 )
-from .data import SmartGuardConfigEntry
+from .data import SmartGuardConfigEntry, is_read_only
 from .entity import SmartGuardEntity
 
 _VALUE_TO_OPTION = {
@@ -30,7 +30,10 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the verified HK60 operating-mode select."""
-    if entry.runtime_data.coordinator.circuit == HeatingCircuit.HK60:
+    if (
+        entry.runtime_data.coordinator.circuit == HeatingCircuit.HK60
+        and not is_read_only(entry)
+    ):
         async_add_entities([SmartGuardModeSelect(entry)])
 
 

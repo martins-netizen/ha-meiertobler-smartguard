@@ -24,7 +24,7 @@ from .const import (
     HK60_SELECTED_MODE_OPTIONS,
     HeatingCircuit,
 )
-from .data import SmartGuardConfigEntry
+from .data import SmartGuardConfigEntry, is_read_only
 
 _SERVICE_GET_WRITE_CAPABILITIES = "get_write_capabilities"
 _CATALOGUE_SCHEMA = probatio.Schema(
@@ -68,7 +68,8 @@ async def _async_get_write_capabilities(call: ServiceCall) -> ServiceResponse:
             translation_key="write_capabilities_target_unavailable",
         )
     if (
-        entry.data.get(CONF_HEATING_CIRCUIT, HeatingCircuit.HK60)
+        is_read_only(entry)
+        or entry.data.get(CONF_HEATING_CIRCUIT, HeatingCircuit.HK60)
         != HeatingCircuit.HK60
     ):
         return {"parameters": {}}

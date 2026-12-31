@@ -8,6 +8,7 @@ from typing import Literal
 
 DOMAIN = "meiertobler_smartguard"
 CONF_HOST = "host"
+CONF_READ_ONLY = "read_only"
 CONF_HEATING_CIRCUIT = "heating_circuit"
 MANUFACTURER = "Meier Tobler"
 MODEL = "SmartGuard 2.0"

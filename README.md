@@ -66,6 +66,9 @@ The catalogue currently describes the HK60 operating-mode select. It does not
 expose arbitrary gateway parameters or add a new device write path. For the
 Core version required by each release, see the [compatibility table](docs/INSTALLATION.md).
 
+On the development branch, [Read only](docs/INSTALLATION.md#read-only-entry)
+blocks both HK60 controls for one entry. Existing entries keep their settings.
+
 ## Downloads and entity defaults
 
 Use **[GitHub Releases](https://github.com/martins-netizen/ha-meiertobler-smartguard/releases/latest)**

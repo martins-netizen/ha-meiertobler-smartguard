@@ -47,6 +47,27 @@ only the address, without `http://`, a port, a path or credentials. Keep the
 gateway on a trusted local network. From **0.9.0**, select **Find circuits**.
 Earlier versions use HK60 and finish setup without a circuit choice.
 
+## Read-only entry
+
+On the development branch, select **Read only** on the address screen during
+setup or under **Reconfigure**. Keep the address and circuit unchanged to
+adjust only this setting. Complete circuit confirmation to save. Cancelling
+leaves the old setting in place. Existing entries keep their current access
+until you change it.
+
+Check your automations first. Finish any active mode or holiday change and
+check the actual schedule before switching. An already submitted request
+cannot be recalled. In read-only mode, the HK60 sensors remain available,
+the mode select is not loaded, and the holiday editor stops before editing.
+The write catalogue returns an empty parameters object. Scheduled returns to
+Auto that rely on the select will no longer work. To restore the controls,
+clear the setting, confirm the same circuit and check the select and schedule
+before enabling automations again.
+
+The restriction applies only to writes issued by this entry. The gateway's
+HTTP API remains reachable by other permitted clients. Keep the network
+restricted and review access from other devices on the same network.
+
 ## Choose a heating or cooling circuit
 
 A circuit supplies one part of your heating or cooling system. Home Assistant

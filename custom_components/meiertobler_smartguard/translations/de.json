@@ -19,10 +19,12 @@
         "submit": "Kreise suchen",
         "description": "Gib die lokale Adresse deines SmartGuard 2.0 ein. Home Assistant sucht unter dieser Adresse nach Heiz- und Kühlkreisen. Verwende ein abgeschottetes lokales Netzwerk. Die Verbindung nutzt unverschlüsseltes HTTP ohne Anmeldung.",
         "data": {
-          "host": "Hostname oder IP-Adresse"
+          "host": "Hostname oder IP-Adresse",
+          "read_only": "Nur lesen"
         },
         "data_description": {
-          "host": "Nur Hostname oder IP-Adresse eingeben, ohne http://, Pfad, Port oder Zugangsdaten."
+          "host": "Nur Hostname oder IP-Adresse eingeben, ohne http://, Pfad, Port oder Zugangsdaten.",
+          "read_only": "Sperrt Moduswahl und Ferienbearbeitung in diesem Eintrag. Betroffene Automationen können die Heizung dann nicht mehr steuern."
         }
       },
       "reconfigure": {
@@ -30,10 +32,12 @@
         "submit": "Kreise suchen",
         "description": "Wenn du nur den Kreis ändern möchtest, lass die Adresse stehen. Für eine Adressänderung gib die neue Adresse desselben SmartGuard-Geräts ein. Wähle «Kreise suchen» und bestätige oder wähle danach den Kreis.",
         "data": {
-          "host": "Hostname oder IP-Adresse"
+          "host": "Hostname oder IP-Adresse",
+          "read_only": "Nur lesen"
         },
         "data_description": {
-          "host": "Nur Hostname oder IP-Adresse eingeben, ohne http://, Pfad, Port oder Zugangsdaten."
+          "host": "Nur Hostname oder IP-Adresse eingeben, ohne http://, Pfad, Port oder Zugangsdaten.",
+          "read_only": "Sperrt Moduswahl und Ferienbearbeitung in diesem Eintrag. Betroffene Automationen können die Heizung dann nicht mehr steuern."
         }
       },
       "confirm_heating_circuit": {
@@ -63,7 +67,8 @@
       "already_configured": "Für dieses SmartGuard-Gerät gibt es bereits einen Eintrag. Öffne **Einstellungen → Geräte & Dienste → Integrationen → Meier Tobler SmartGuard**. Wähle in der Zeile **SmartGuard 2.0** (oder in der Zeile mit deinem eigenen Eintragsnamen) rechts **⋮ → Neu konfigurieren**.",
       "wrong_device": "Ein anderes SmartGuard-Gerät hat geantwortet. Gib die Adresse des Geräts ein, das zu diesem Eintrag gehört.",
       "reconfigure_successful": "SmartGuard wurde erfolgreich neu konfiguriert.",
-      "gateway_changed": "Unter dieser Adresse antwortet jetzt ein anderes SmartGuard-Gerät. Starten Sie die Einrichtung erneut."
+      "gateway_changed": "Unter dieser Adresse antwortet jetzt ein anderes SmartGuard-Gerät. Starten Sie die Einrichtung erneut.",
+      "access_changed": "Der Schreibschutz hat sich zwischenzeitlich geändert. Öffne «Neu konfigurieren» erneut und prüfe die Einstellung."
     }
   },
   "exceptions": {
@@ -421,7 +426,8 @@
       "period_ended": "Der vorgeschlagene Zeitraum ist bereits abgelaufen. Nichts geschrieben. Neues Ende wählen.",
       "write_unknown": "Das Schreiben konnte nicht vollständig bestätigt und der aktuelle Zeitraum nicht gelesen werden. Eine Teiländerung ist möglich. Beide Daten und Betriebsmodus direkt in SmartGuard prüfen, bevor ein neuer Auftrag bestätigt wird. Keine automatische Wiederholung oder Rücksetzung.",
       "write_incomplete": "Das Schreiben wurde nicht vollständig bestätigt. Zuletzt verifizierter Beginn / Ende: {actual}. Beide Daten und Betriebsmodus direkt in SmartGuard prüfen. Eine Teiländerung oder zwischenzeitliche Änderung ist möglich. Keine automatische Wiederholung oder Rücksetzung.",
-      "holiday_circuit_not_supported": "Die Ferienbearbeitung ist nur für HK60 verfügbar."
+      "holiday_circuit_not_supported": "Die Ferienbearbeitung ist nur für HK60 verfügbar.",
+      "read_only": "Dieser Eintrag ist auf «Nur lesen» eingestellt. Du kannst die Ferienzeiten in den Sensoren ablesen."
     }
   }
 }

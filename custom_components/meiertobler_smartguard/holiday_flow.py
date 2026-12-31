@@ -23,7 +23,7 @@ from .const import (
     HK60_SELECTED_MODE_TO_VALUE,
     HeatingCircuit,
 )
-from .data import SmartGuardConfigEntry, SmartGuardRuntimeData
+from .data import SmartGuardConfigEntry, SmartGuardRuntimeData, is_read_only
 from .entity import _circuit_display_name
 from .holiday import (
     HolidayPeriod,
@@ -77,6 +77,8 @@ class SmartGuardHolidayOptionsFlow(OptionsFlow):
         """Read the original period and collect both proposed local dates."""
         if self._entry.state is not ConfigEntryState.LOADED:
             return self.async_abort(reason="not_loaded")
+        if is_read_only(self._entry):
+            return self.async_abort(reason="read_only")
         if (
             self._entry.data.get(CONF_HEATING_CIRCUIT, HeatingCircuit.HK60)
             != HeatingCircuit.HK60
@@ -144,6 +146,7 @@ class SmartGuardHolidayOptionsFlow(OptionsFlow):
             return self.async_abort(reason="confirmation_expired")
         if (
             self._entry.state is not ConfigEntryState.LOADED
+            or is_read_only(self._entry)
             or self._entry.runtime_data is not self._runtime
             or self._entry.data[CONF_HOST] != self._host
             or self._entry.data.get(CONF_HEATING_CIRCUIT, HeatingCircuit.HK60)

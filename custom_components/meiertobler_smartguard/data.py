@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from homeassistant.config_entries import ConfigEntry
 
 from .api import SmartGuardApiClient, SmartGuardIdentity, SmartGuardVersions
+from .const import CONF_READ_ONLY
 from .coordinator import SmartGuardCoordinator
 
 
@@ -25,3 +26,8 @@ class SmartGuardRuntimeData:
 
 
 type SmartGuardConfigEntry = ConfigEntry[SmartGuardRuntimeData]
+
+
+def is_read_only(entry: SmartGuardConfigEntry) -> bool:
+    """Preserve legacy entries and fail closed on invalid stored values."""
+    return entry.data.get(CONF_READ_ONLY, False) is not False

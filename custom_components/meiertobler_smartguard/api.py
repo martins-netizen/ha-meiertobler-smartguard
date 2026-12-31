@@ -10,6 +10,7 @@ import math
 import re
 import time
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Final, cast
 
@@ -137,12 +138,14 @@ class SmartGuardApiClient:
         session: aiohttp.ClientSession,
         *,
         request_timeout: int = DEFAULT_REQUEST_TIMEOUT_SECONDS,
+        write_allowed: Callable[[], bool] = lambda: True,
     ) -> None:
         self.host = normalize_host(host)
         self._session = session
         self._base_url = URL.build(scheme="http", host=self.host)
         self._timeout = aiohttp.ClientTimeout(total=request_timeout)
         self._write_lock = asyncio.Lock()
+        self._write_allowed = write_allowed
 
     async def async_get_identity(self) -> SmartGuardIdentity:
         """Read and validate the gateway identity."""
@@ -422,6 +425,9 @@ class SmartGuardApiClient:
 
     async def _async_post_value(self, path: str, value: int) -> None:
         """Write one integer value without exposing device details in errors."""
+        # A queued command or the second holiday step can outlive reconfiguration.
+        if not self._write_allowed():
+            raise SmartGuardInvalidResponseError("entry is read-only")
         url = self._base_url.with_path(path)
         body = json.dumps({"value": value}, separators=(",", ":"))
         try:

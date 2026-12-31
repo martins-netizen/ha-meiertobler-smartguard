@@ -42,7 +42,7 @@ async def async_setup_entry(
     )
     from .const import CONF_HEATING_CIRCUIT, CONF_HOST, HeatingCircuit
     from .coordinator import SmartGuardCoordinator
-    from .data import SmartGuardRuntimeData
+    from .data import SmartGuardRuntimeData, is_read_only
     from .issues import (
         async_clear_configuration_issues,
         async_create_configuration_issue,
@@ -60,6 +60,7 @@ async def async_setup_entry(
         client = SmartGuardApiClient(
             entry.data[CONF_HOST],
             async_get_clientsession(hass),
+            write_allowed=lambda: not is_read_only(entry),
         )
     except ValueError as err:
         async_create_configuration_issue(hass, entry, "invalid_host")

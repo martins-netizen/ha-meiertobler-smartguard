@@ -1,9 +1,9 @@
 # HTTPS qualification for a separate read-only trial
 
 The integration still uses local HTTP. These tests use in-memory TLS peers,
-synthetic identifiers and temporary certificates. No device is contacted and
-no credentials are needed. A passing test shows how this proposed trust model
-behaves in isolation. It does not establish gateway compatibility or enable HTTPS.
+a loopback server, synthetic identifiers and temporary certificates. They
+contact no gateway and use no credentials. Passing tests verify this model
+in isolation. Gateway compatibility and HTTPS activation remain open.
 
 ## Test the proposed boundaries
 
@@ -18,6 +18,34 @@ The read catalogue covers device identity, versions, controller and subsystem
 configuration, all circuit and global points, optional readings and both
 holiday timestamps. It is derived from the data-point definitions. Check
 payloads, supported firmware and permissions separately on a test gateway.
+
+### Separate evidence for one physical gateway
+
+A repeated fingerprint means that the observers saw the same certificate.
+It cannot establish who holds the private key. A second device using the same
+key and certificate could pass that check. Comparing the returned identifiers
+can detect a mix-up, but those identifiers come from the same peer.
+
+Require independent evidence of one key per device, how it is protected and
+how its certificate is tied to the intended unit. Prefer a device-generated
+key with an operator-managed certificate if supported. Ask how replacement,
+reset, revocation and renewal work. Unknown or shared key scope stops the
+trial. Never enrol from the first network response or silently learn a new
+fingerprint. A new certificate needs fresh approval even with the same key.
+
+Run `tests/test_https_enrolment.py` for the transport experiment. It uses
+the real aiohttp client on IPv4 loopback and the integration's anonymous
+identity reader. Its test-only request class checks the approved leaf on the
+same TLS connection before sending headers. Standard TLS verification remains
+enabled. The issuer supplies an independent synthetic record for a manual
+renewal exercise. Key scope is an explicit test input, not something TLS
+can discover. A wrong serial number or global ID ends the trial after the
+single anonymous GET.
+
+This exercises a fresh connection, with no session reuse, authenticated
+requests or device data. The request hook depends on the installed aiohttp
+version. Recheck that boundary on upgrades. A fingerprint alone or a separate
+preflight connection does not implement this policy.
 
 ## Before a device trial
 

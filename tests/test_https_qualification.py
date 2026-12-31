@@ -136,7 +136,13 @@ def _tls_contexts(directory, scenario):
             cadata=ca.public_bytes(serialization.Encoding.PEM).decode()
         )
     client.minimum_version = server.minimum_version = ssl.TLSVersion.TLSv1_3
-    return server, client, approved.fingerprint(hashes.SHA256())
+    # The test issuer provides both records independently of the TLS connection.
+    return (
+        server,
+        client,
+        approved.fingerprint(hashes.SHA256()),
+        current.fingerprint(hashes.SHA256()),
+    )
 
 
 class _MemorySession:
@@ -191,7 +197,8 @@ class _MemorySession:
 @pytest.fixture
 def lab(tmp_path, request):
     """Substitute the HTTPS origin for this test instance only."""
-    session = _MemorySession(*_tls_contexts(tmp_path, getattr(request, "param", None)))
+    server, context, approved, _ = _tls_contexts(tmp_path, getattr(request, "param", None))
+    session = _MemorySession(server, context, approved)
     client = SmartGuardApiClient(_LOOPBACK, session)
     client._base_url = URL("https://127.0.0.1")
     return session, client

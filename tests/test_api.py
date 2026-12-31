@@ -12,6 +12,7 @@ import aiohttp
 from custom_components.meiertobler_smartguard.api import (
     SmartGuardApiClient,
     SmartGuardConnectionError,
+    SmartGuardIdentity,
     SmartGuardInvalidResponseError,
     SmartGuardTimeoutError,
     SmartGuardUnsupportedDeviceError,
@@ -69,6 +70,17 @@ class FakeSession:
         if isinstance(response, Exception):
             raise response
         return response
+
+
+IDENTITY = SmartGuardIdentity("gateway", "654321", "1001")
+
+
+def mode_checks() -> list[FakeResponse]:
+    return [
+        FakeResponse(200, {"deviceType": "1001", "globalDeviceId": "gateway", "serialNumber": "654321"}),
+        FakeResponse(200, {"enabled": True}),
+        FakeResponse(200, {"value": 0}),
+    ]
 
 
 class NormalizeHostTests(unittest.TestCase):
@@ -346,17 +358,18 @@ class ApiClientTests(unittest.IsolatedAsyncioTestCase):
     async def test_writes_allowed_mode_and_confirms_readback(self) -> None:
         session = FakeSession(
             [
+                *mode_checks(),
                 FakeResponse(204, None),
                 FakeResponse(200, {"value": 4}),
             ]
         )
         client = SmartGuardApiClient("192.0.2.10", session)
 
-        confirmed = await client.async_set_hk60_selected_mode("654321", 4)
+        confirmed = await client.async_set_hk60_selected_mode(IDENTITY, expected=0, value=4)
 
         self.assertEqual(confirmed, 4)
-        self.assertEqual([call[0] for call in session.calls], ["POST", "GET"])
-        method, url, kwargs = session.calls[0]
+        self.assertEqual([call[0] for call in session.calls], ["GET", "GET", "GET", "POST", "GET"])
+        method, url, kwargs = session.calls[3]
         self.assertEqual(method, "POST")
         self.assertIn("/api/v1/1001/654321/1/2/datapoints/5004", url)
         self.assertEqual(kwargs["data"], '{"value":4}')
@@ -371,13 +384,14 @@ class ApiClientTests(unittest.IsolatedAsyncioTestCase):
             )
 
             with self.subTest(value=value), self.assertRaises(ValueError):
-                await client.async_set_hk60_selected_mode("654321", value)
+                await client.async_set_hk60_selected_mode(IDENTITY, expected=0, value=value)
 
             self.assertEqual(session.calls, [])
 
     async def test_rejects_write_not_confirmed_by_readback(self) -> None:
         session = FakeSession(
             [
+                *mode_checks(),
                 FakeResponse(200, None),
                 FakeResponse(200, {"value": 0}),
             ]
@@ -385,35 +399,35 @@ class ApiClientTests(unittest.IsolatedAsyncioTestCase):
         client = SmartGuardApiClient("192.0.2.10", session)
 
         with self.assertRaises(SmartGuardWriteVerificationError):
-            await client.async_set_hk60_selected_mode("654321", 1)
+            await client.async_set_hk60_selected_mode(IDENTITY, expected=0, value=1)
 
     async def test_maps_write_server_error_to_connection_error(self) -> None:
         session = FakeSession([FakeResponse(503, None)])
         client = SmartGuardApiClient("192.0.2.10", session)
 
         with self.assertRaises(SmartGuardConnectionError):
-            await client.async_set_hk60_selected_mode("654321", 0)
+            await client._async_post_value("/mode", 0)
 
     async def test_rejects_write_http_client_error(self) -> None:
         session = FakeSession([FakeResponse(403, None)])
         client = SmartGuardApiClient("192.0.2.10", session)
 
         with self.assertRaises(SmartGuardInvalidResponseError):
-            await client.async_set_hk60_selected_mode("654321", 0)
+            await client._async_post_value("/mode", 0)
 
     async def test_maps_write_timeout(self) -> None:
         session = FakeSession([TimeoutError()])
         client = SmartGuardApiClient("192.0.2.10", session)
 
         with self.assertRaises(SmartGuardTimeoutError):
-            await client.async_set_hk60_selected_mode("654321", 0)
+            await client._async_post_value("/mode", 0)
 
     async def test_maps_write_client_error(self) -> None:
         session = FakeSession([aiohttp.ClientConnectionError()])
         client = SmartGuardApiClient("192.0.2.10", session)
 
         with self.assertRaises(SmartGuardConnectionError):
-            await client.async_set_hk60_selected_mode("654321", 0)
+            await client._async_post_value("/mode", 0)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import ANY, AsyncMock, MagicMock
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -16,7 +16,7 @@ from custom_components.meiertobler_smartguard.const import HeatingCircuit
 from custom_components.meiertobler_smartguard.coordinator import SmartGuardCoordinator
 from tests.ha_helpers import MockConfigEntry
 
-from .conftest import TEST_SERIAL_NUMBER, TEST_SNAPSHOT
+from .conftest import TEST_IDENTITY, TEST_SERIAL_NUMBER, TEST_SNAPSHOT
 
 
 async def test_coordinator_reads_snapshot(
@@ -30,11 +30,13 @@ async def test_coordinator_reads_snapshot(
         hass,
         config_entry,
         client,
-        TEST_SERIAL_NUMBER,
+        TEST_IDENTITY,
     )
 
     assert await coordinator._async_update_data() == TEST_SNAPSHOT
-    client.async_read_all.assert_awaited_once_with(TEST_SERIAL_NUMBER, HeatingCircuit.HK60)
+    client.async_read_all.assert_awaited_once_with(
+        TEST_SERIAL_NUMBER, HeatingCircuit.HK60, before_hk60_mode=ANY
+    )
 
 
 async def test_coordinator_maps_client_error(
@@ -48,7 +50,7 @@ async def test_coordinator_maps_client_error(
         hass,
         config_entry,
         client,
-        TEST_SERIAL_NUMBER,
+        TEST_IDENTITY,
     )
 
     with pytest.raises(UpdateFailed):

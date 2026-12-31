@@ -74,10 +74,10 @@
       "message": "Der Betriebsmodus {option} wird nicht unterstützt."
     },
     "write_failed": {
-      "message": "SmartGuard konnte den Betriebsmodus nicht ändern."
+      "message": "Gerät, HK60 oder aktueller Modus konnten nicht geprüft werden. Es wurde kein Befehl gesendet."
     },
     "write_not_confirmed": {
-      "message": "SmartGuard hat den angeforderten Betriebsmodus nicht bestätigt."
+      "message": "SmartGuard meldet nach dem Befehl einen anderen Modus. Prüfe die Einstellung am Gateway."
     },
     "invalid_host": {
       "message": "Die gespeicherte SmartGuard-Adresse ist ungültig. Prüfe Einstellungen > System > Reparaturen."
@@ -90,6 +90,21 @@
     },
     "invalid_circuit": {
       "message": "Der gespeicherte Heiz-/Kühlkreis ist ungültig. Wählen Sie in der Neukonfiguration einen verfügbaren Kreis."
+    },
+    "mode_conflict": {
+      "message": "Der Modus am Gateway hat sich geändert. Es wurde kein Befehl gesendet. Prüfe den aktuellen Modus."
+    },
+    "mode_not_sent": {
+      "message": "Der Verbindungsaufbau zu SmartGuard ist fehlgeschlagen. Es wurde kein Befehl gesendet."
+    },
+    "mode_rejected": {
+      "message": "SmartGuard hat den Moduswechsel abgelehnt."
+    },
+    "mode_unknown": {
+      "message": "Der Befehl könnte ausgeführt worden sein. Prüfe den Modus am Gateway vor einer weiteren Änderung."
+    },
+    "mode_unattributed": {
+      "message": "Der gewünschte Modus ist eingestellt. Die Bestätigung für diesen Befehl fehlt. Prüfe die Einstellung vor weiteren Änderungen."
     }
   },
   "entity": {

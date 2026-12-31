@@ -129,6 +129,7 @@ variables:
   override_helper_entity: !input override_helper
   indoor_temperature_entity: !input indoor_temperature
   maximum_temperature: !input maximum_indoor_temperature
+  notice_id: "{{ 'smartguard_' ~ override_helper_entity | replace('.', '_') }}"
 
 triggers:
   - trigger: time
@@ -168,16 +169,32 @@ actions:
                  and (states(indoor_temperature_entity) | float(999))
                      <= (maximum_temperature | float) }}
         sequence:
+          - action: persistent_notification.create
+            data:
+              notification_id: "{{ notice_id }}"
+              title: SmartGuard – Bestätigung ausstehend
+              message: >-
+                Der Wechsel auf Heizen ist noch nicht bestätigt. Bleibt diese
+                Meldung bestehen, prüfe den Modus am Gateway und den Nachtmerker
+                {{ override_helper_entity }}. Wiederhole den Befehl nicht ungeprüft.
           - action: select.select_option
             target:
               entity_id: !input mode_select
             data:
               option: heating
+          - wait_template: "{{ is_state(mode_select_entity, 'heating') }}"
+            timeout: "00:00:10"
+            continue_on_timeout: false
           - condition: template
-            value_template: "{{ is_state(mode_select_entity, 'heating') }}"
+            value_template: >-
+              {{ is_state(mode_select_entity, 'heating')
+                 and states[mode_select_entity].context.id == context.id }}
           - action: input_boolean.turn_on
             target:
               entity_id: !input override_helper
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: "{{ notice_id }}"
       - alias: Return only the blueprint's heating mode to auto
         conditions:
           - condition: trigger
@@ -187,16 +204,49 @@ actions:
               {{ is_state(override_helper_entity, 'on')
                  and is_state(mode_select_entity, 'heating') }}
         sequence:
+          - action: persistent_notification.create
+            data:
+              notification_id: "{{ notice_id }}"
+              title: SmartGuard – Bestätigung ausstehend
+              message: >-
+                Der Wechsel auf Auto ist noch nicht bestätigt. Bleibt diese
+                Meldung bestehen, prüfe den Modus am Gateway und den Nachtmerker
+                {{ override_helper_entity }}. Wiederhole den Befehl nicht ungeprüft.
           - action: select.select_option
             target:
               entity_id: !input mode_select
             data:
               option: auto
+          - wait_template: "{{ is_state(mode_select_entity, 'auto') }}"
+            timeout: "00:00:10"
+            continue_on_timeout: false
           - condition: template
-            value_template: "{{ is_state(mode_select_entity, 'auto') }}"
+            value_template: >-
+              {{ is_state(mode_select_entity, 'auto')
+                 and states[mode_select_entity].context.id == context.id }}
           - action: input_boolean.turn_off
             target:
               entity_id: !input override_helper
+          - action: persistent_notification.dismiss
+            data:
+              notification_id: "{{ notice_id }}"
+      - alias: Warn if morning recovery cannot be evaluated
+        conditions:
+          - condition: trigger
+            id: return_auto
+          - condition: template
+            value_template: >-
+              {{ not has_value(override_helper_entity) or
+                 (is_state(override_helper_entity, 'on') and not has_value(mode_select_entity)) }}
+        sequence:
+          - action: persistent_notification.create
+            data:
+              notification_id: "{{ notice_id }}"
+              title: SmartGuard – Rückkehr zu Auto prüfen
+              message: >-
+                Modus oder Nachtmerker nicht verfügbar. Prüfe den Modus am
+                Gateway und den Nachtmerker {{ override_helper_entity }}.
+                Es wurde kein Befehl gesendet.
       - alias: Forget ownership after a known different mode
         conditions:
           - condition: trigger

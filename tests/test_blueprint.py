@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from datetime import datetime
 from pathlib import Path
@@ -166,10 +167,13 @@ async def _setup_automation(
     fail_write: bool = False,
     confirm_write: bool = True,
     same_helper: bool = False,
+    issued: asyncio.Event | None = None,
 ) -> list[ServiceCall]:
     """Run real HA helpers/automations with a synthetic, isolated select service."""
     await hass.config.async_set_time_zone("UTC")
     await hass.async_start()
+    if not hass.services.has_service("persistent_notification", "create"):
+        assert await async_setup_component(hass, "persistent_notification", {})
     if restore_owned:
         mock_restore_cache(hass, [State(BLUEPRINT_INPUTS["override_helper"], "on")])
     owner_config: dict[str, Any] = {} if restore_owned else {"initial": owned}
@@ -192,6 +196,8 @@ async def _setup_automation(
 
     async def select_option(call: ServiceCall) -> None:
         writes.append(call)
+        if issued is not None:
+            issued.set()
         if fail_write:
             raise HomeAssistantError("Synthetic write failure")
         if confirm_write:

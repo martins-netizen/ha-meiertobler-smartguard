@@ -162,6 +162,16 @@ distinguishable state change. To keep heating manually beyond the morning
 time, turn the ownership marker **off**. A change while Home Assistant cannot
 observe the gateway also cannot be reliably attributed.
 
+The development blueprint creates a persistent notice before each request.
+It waits up to ten seconds after the action returns for the selected mode.
+Only a successful action and matching Home Assistant context allow it to
+claim a new night override. The notice clears after confirmation. On a service
+error, timeout or unrelated change it stays visible. Check the actual selection,
+the helper and the automation trace before taking any further action. A missing
+helper or unavailable mode during an owned morning return also leaves a notice.
+A slow or uncorrelated state may require manual review even when the gateway
+did change. The context check cannot prove physical heat output.
+
 If Home Assistant is stopped or the gateway is unavailable at the morning
 time, there is no startup/reconnection catch-up. Inspect the actual mode and
 marker and return to Auto manually if needed. A restart alone must not reset
@@ -170,11 +180,11 @@ return retains existing ownership. Inspect the automation trace.
 
 ### Existing automations and re-importing
 
-The guided German form changes labels and input grouping only. Existing input
-keys, selectors, defaults, conditions and actions remain the same as the
-ownership-aware version. Saved inputs remain compatible. Re-import from the
-Blueprints menu to receive the form update; a Marketplace/HACS integration update does not
-update a separately imported blueprint. Review the inputs after re-importing.
+The development version keeps the existing inputs and adds confirmation
+checks and persistent notices. Re-import the blueprint separately after
+updating the integration to a version with verified source-mode checks.
+A Marketplace/HACS update leaves imported blueprints unchanged. Review all
+inputs after re-importing.
 
 The new blueprint requires the **separate ownership helper**. Older copies
 returned any current `heating` mode to `auto` without recording who selected it.

@@ -157,6 +157,10 @@ rollback and removal.
 This is an independent community integration, not affiliated with or endorsed
 by Meier Tobler AG. See the [security policy](SECURITY.md).
 
+The development [night blueprint](docs/AUTOMATION_EXAMPLES.md) now checks the
+origin of delayed confirmations and leaves a notice for unresolved requests.
+Imported copies require a separate update.
+
 ## Guides and support
 
 - [Installation, updates and recovery](docs/INSTALLATION.md)

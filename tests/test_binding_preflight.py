@@ -55,3 +55,28 @@ async def test_changed_binding_during_preflight(
     assert hass.states.is_state(mode, "heating" if returning else "auto")
     assert hass.states.is_state(MARKER, "on" if returning else "off")
     assert notices(hass)
+
+
+async def test_missing_state_with_unchanged_marker_row(hass, config_entry, rig):
+    """Even a matching registry row cannot acknowledge an unavailable marker."""
+    gateway, mode, posts = rig
+    client = config_entry.runtime_data.client
+    write = client.async_set_hk60_selected_mode
+    row = er.async_get(hass).async_get(MARKER)
+    assert row is not None
+
+    async def lose_state(*args, **kwargs):
+        actual = await write(*args, **kwargs)
+        hass.states.async_set(MARKER, "unavailable")
+        return actual
+
+    with patch.object(client, "async_set_hk60_selected_mode", lose_state):
+        await _trigger(hass, "select_heating")
+    assert er.async_get(hass).async_get(MARKER).id == row.id
+    assert hass.states.is_state(mode, "heating")
+    assert hass.states.is_state(MARKER, "unavailable") and notices(hass)
+    hass.states.async_set(MARKER, "off")
+    await hass.async_block_till_done()
+    await _trigger(hass, "return_auto")
+    assert gateway.mode == 4 and posts == [4]
+    assert hass.states.is_state(MARKER, "off") and notices(hass)

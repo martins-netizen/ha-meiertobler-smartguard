@@ -56,7 +56,8 @@ heating alone when that marker is off.
 
 **Compatibility** · This development blueprint requires the matching
 SmartGuard integration with the `meiertobler_smartguard` automation
-trigger. Version 0.10.0 does not provide it. Wait for a compatible release
+trigger and the `meiertobler_smartguard.night_guard` condition.
+Version 0.10.0 lacks both. Wait for a compatible release
 before importing this blueprint. Existing imported copies are unchanged.
 
 ### 1. Create the two helpers
@@ -156,7 +157,7 @@ use_blueprint:
 | --- | --- |
 | Enable on, marker off, requested `auto`, status `cooling`, valid °C temperature at/below limit | Select `heating`; set marker only after successful service and reported `heating` |
 | A night safeguard fails, temperature missing/non-finite or unit not °C | No mode change |
-| Morning, marker on and mode still `heating` | Select `auto`; clear marker after reported `auto` |
+| Morning, valid ownership, marker on and mode still `heating` | Select `auto`; clear marker after reported `auto` |
 | Morning, manually selected `heating` with marker off | No mode change |
 | A different known mode is selected or already present when the automation loads | Clear the marker and preserve the selection |
 | Select `unknown`/`unavailable` | No mode write; retain marker until mode can be read |
@@ -172,26 +173,42 @@ that claim. A missing or unknown selection defers clearing the marker.
 Only the blueprint turns the marker off. Reconciliation issues no mode
 command and never replays a missed time trigger.
 
-The pending observation belongs to the active trigger. It is discarded
-when the marker is off or the trigger detaches. A fresh attachment checks
-the current selection again. If the automation was stopped before its
-marker returned and only Heating is now visible, the earlier change
-cannot be reconstructed. Check the marker before the scheduled return.
+A known conflict immediately blocks the morning command. If the helper
+does not turn off, a persistent notice asks you to check it. Only the
+helper may be cleared on a later observation or at the scheduled morning
+check. No mode request is retried.
+
+An unresolved veto survives automation reload and re-enabling for the same
+pair of entities while Home Assistant is running. Seeing the marker off
+resolves it. Only the veto is kept in memory. No permission or queued
+command carries over. A full Home Assistant restart loses this observation.
+If only Heating and the restored marker are then visible, the earlier
+change cannot be reconstructed. Check the marker before the scheduled return.
 
 Selecting **Heating again while Heating is already selected** produces no
 distinguishable state change. To keep heating manually beyond the morning
 time, turn the ownership marker **off**. A change while Home Assistant cannot
 observe the gateway also cannot be reliably attributed.
 
-The development blueprint creates a persistent notice before each request.
-It waits up to ten seconds after the action returns for the selected mode.
-Only a successful action and matching Home Assistant context allow it to
-claim a new night override. The notice clears after confirmation. On a service
-error, timeout or unrelated change it stays visible. Check the actual selection,
-the helper and the automation trace before taking any further action. A missing
-helper or unavailable mode during an owned morning return also leaves a notice.
-A slow or uncorrelated state may require manual review even when the gateway
-did change. The context check cannot prove physical heat output.
+The blueprint checks the current conditions and records the selected mode
+and helper states before creating its persistent notice. For a night switch
+it also records the enable, operating status and temperature states. The
+guard checks the original states again before calling Select and just
+before the HTTP request, under the same lock used by holiday writes.
+A changed state, even a temporary change back to the original value or an
+attribute update, cancels this request. Manual Select calls still use
+their own preflight. Disabling new night switches leaves an already owned
+morning return available.
+
+After the service returns, the blueprint waits up to ten seconds for the
+selection. Claiming the marker requires a matching HA context and a single
+uninterrupted change from Auto to Heating through helper confirmation.
+A quick poll can share an action context, so a conflicting intermediate
+mode invalidates the claim. The notice is dismissed only after the helper
+actually reaches its target state. Check any remaining notice against the
+current mode, helper and automation trace before acting. A missing helper
+or unavailable mode during an owned morning return also leaves a notice.
+A state change after the HTTP request has left HA cannot recall it.
 
 If Home Assistant is stopped or the gateway is unavailable at the morning
 time, there is no startup/reconnection catch-up. Inspect the actual mode and
@@ -203,7 +220,7 @@ return retains existing ownership. Inspect the automation trace.
 
 The development version keeps the existing inputs and adds confirmation
 checks and persistent notices. Re-import the blueprint separately after
-updating the integration to a version with the night marker trigger.
+updating the integration to a version with both the night marker trigger and the guard condition.
 A Marketplace/HACS update leaves imported blueprints unchanged. Review all
 inputs after re-importing.
 

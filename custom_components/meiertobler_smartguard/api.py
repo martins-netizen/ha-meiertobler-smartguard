@@ -103,6 +103,10 @@ class SmartGuardWriteNotSentError(SmartGuardConnectionError):
     """The POST connection failed before aiohttp could send the request."""
 
 
+class SmartGuardNightRevokedError(SmartGuardWriteNotSentError):
+    """Local authorization ended before the write reached the transport."""
+
+
 class SmartGuardWriteRejectedError(SmartGuardInvalidResponseError):
     """The gateway explicitly refused a write."""
 
@@ -380,6 +384,7 @@ class SmartGuardApiClient:
         value: int,
         *,
         expected: int,
+        may_send: Callable[[], bool] | None = None,
     ) -> int:
         """Check the source under the holiday lock and issue at most one POST."""
         if (
@@ -399,6 +404,9 @@ class SmartGuardApiClient:
             if current == value:
                 return current
 
+            # No suspension between this check under the lock and session.post.
+            if may_send is not None and not may_send():
+                raise SmartGuardNightRevokedError("night conditions changed")
             acknowledged = False
             try:
                 await self._async_post_value(

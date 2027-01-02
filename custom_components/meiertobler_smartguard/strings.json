@@ -1,5 +1,28 @@
 {
   "title": "Meier Tobler SmartGuard",
+  "conditions": {
+    "night_guard": {
+      "name": "Check night override",
+      "description": "Check the permission for the current SmartGuard night blueprint run.",
+      "fields": {
+        "step": {
+          "name": "Step",
+          "description": "When the blueprint checks the override."
+        }
+      }
+    }
+  },
+  "selector": {
+    "night_step": {
+      "options": {
+        "start": "Initial conditions",
+        "dispatch": "Before dispatch",
+        "claim": "Before setting the marker",
+        "confirmed": "Confirmation",
+        "cleanup": "Marker cleanup"
+      }
+    }
+  },
   "triggers": {
     "_": {
       "name": "Night marker no longer valid",
@@ -109,6 +132,9 @@
     },
     "mode_conflict": {
       "message": "The mode changed at the gateway. No command was sent. Check the current mode."
+    },
+    "night_revoked": {
+      "message": "The night override conditions changed. No command was sent."
     },
     "mode_not_sent": {
       "message": "The connection to SmartGuard could not be established. No command was sent."

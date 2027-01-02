@@ -25,10 +25,15 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN, HK60_SELECTED_MODE_OPTIONS
+from .night import REQUESTS, WATCHES, NightWatch
 
 _OTHER_MODES = frozenset(HK60_SELECTED_MODE_OPTIONS) - {"heating"}
+
+# Retain only unresolved vetoes across automation reloads. Never retain requests.
+_REVOKED: HassKey[set[tuple[str, str]]] = HassKey("meiertobler_smartguard_revoked")
 
 TRIGGER_SCHEMA = cv.TRIGGER_BASE_SCHEMA.extend(
     {
@@ -49,13 +54,19 @@ async def async_attach_trigger(
     mode = config["mode_select"]
     marker = config["override_helper"]
     job = HassJob(action)
-    pending = False
+    watches = hass.data.setdefault(WATCHES, {})
+    key = (mode, marker)
+    # Duplicate attachments must neither replace a veto nor grant ownership.
+    revoked = hass.data.setdefault(_REVOKED, set())
+    watch = watches.setdefault(key, NightWatch(pending=key in revoked))
+    revoked.discard(key)
+    watch.attachments += 1
 
     @callback
     def reconcile() -> None:
         """Notify the blueprint only when its existing helper can be cleared."""
         if (
-            pending
+            watch.pending
             and hass.states.is_state(marker, STATE_ON)
             and (current := hass.states.get(mode)) is not None
             and current.state in HK60_SELECTED_MODE_OPTIONS
@@ -69,11 +80,10 @@ async def async_attach_trigger(
     @callback
     def observe(selection: State | None) -> None:
         """Unknown states cannot establish or undo a known contradiction."""
-        nonlocal pending
         if hass.states.is_state(marker, STATE_OFF):
-            pending = False
+            watch.pending = False
         elif selection is not None and selection.state in _OTHER_MODES:
-            pending = True
+            watch.pending = True
         reconcile()
 
     @callback
@@ -81,8 +91,18 @@ async def async_attach_trigger(
         """Use the event value even if a second change is already in flight."""
         new = event.data["new_state"]
         if event.data["entity_id"] == mode:
+            old = event.data["old_state"]
+            if old is None or new is None or old.state != new.state:
+                watch.changes += 1
             observe(new)
         elif new is not None and new.state == STATE_ON:
+            if watch.claiming is not None:
+                # An off marker can conceal a change while turn_on is in flight.
+                if (watch.changes, new.context.id) != watch.claiming or (
+                    new.context.id not in hass.data[REQUESTS]
+                ):
+                    watch.pending = True
+                watch.claiming = None
             reconcile()
         else:
             observe(hass.states.get(mode))
@@ -102,6 +122,11 @@ async def async_attach_trigger(
 
     @callback
     def detach() -> None:
+        watch.attachments -= 1
+        if not watch.attachments:
+            watches.pop(key)
+            if watch.pending or watch.claiming is not None:
+                revoked.add(key)
         unsubscribe()
         unregister()
 

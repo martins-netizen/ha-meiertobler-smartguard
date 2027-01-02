@@ -5,8 +5,9 @@ blueprint:
     Raumtemperaturgrenze. Morgens geht die Automation nach ihrem eigenen
     Nachtwechsel wieder auf Auto zurück.
 
-    Diese Fassung benötigt die SmartGuard-Integration mit dem Auslöser
-    für den Nachtmerker. Prüfe vor dem Import die installierte Version.
+    Diese Fassung benötigt die passende SmartGuard-Integration mit Auslöser
+    und Prüfbedingung für den Nachtmerker. Eine abweichende Betriebsart
+    sperrt die automatische Rückkehr, auch wenn der Merker noch an ist.
 
     **Einrichtung:** Gehe die Abschnitte 1 bis 4 durch. Lass die beiden Schalter
     während der Einrichtung ausgeschaltet. Die Freigabe schaltest du erst ein,
@@ -166,15 +167,22 @@ actions:
                  and is_number(states(indoor_temperature_entity))
                  and (states(indoor_temperature_entity) | float(999))
                      <= (maximum_temperature | float) }}
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: start
         sequence:
           - action: persistent_notification.create
             data:
               notification_id: "{{ notice_id }}"
               title: SmartGuard – Bestätigung ausstehend
               message: >-
-                Der Wechsel auf Heizen ist noch nicht bestätigt. Bleibt diese
-                Meldung bestehen, prüfe den Modus am Gateway und den Nachtmerker
+                Heizen und der eingeschaltete Nachtmerker sind noch nicht beide
+                bestätigt. Bleibt diese Meldung bestehen, prüfe den Modus am
+                Gateway und den Nachtmerker
                 {{ override_helper_entity }}. Wiederhole den Befehl nicht ungeprüft.
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: dispatch
           - action: select.select_option
             target:
               entity_id: !input mode_select
@@ -187,9 +195,15 @@ actions:
             value_template: >-
               {{ is_state(mode_select_entity, 'heating')
                  and states[mode_select_entity].context.id == context.id }}
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: claim
           - action: input_boolean.turn_on
             target:
               entity_id: !input override_helper
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: confirmed
           - action: persistent_notification.dismiss
             data:
               notification_id: "{{ notice_id }}"
@@ -201,15 +215,22 @@ actions:
             value_template: >-
               {{ is_state(override_helper_entity, 'on')
                  and is_state(mode_select_entity, 'heating') }}
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: start
         sequence:
           - action: persistent_notification.create
             data:
               notification_id: "{{ notice_id }}"
               title: SmartGuard – Bestätigung ausstehend
               message: >-
-                Der Wechsel auf Auto ist noch nicht bestätigt. Bleibt diese
-                Meldung bestehen, prüfe den Modus am Gateway und den Nachtmerker
+                Auto und der ausgeschaltete Nachtmerker sind noch nicht beide
+                bestätigt. Bleibt diese Meldung bestehen, prüfe den Modus am
+                Gateway und den Nachtmerker
                 {{ override_helper_entity }}. Wiederhole den Befehl nicht ungeprüft.
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: dispatch
           - action: select.select_option
             target:
               entity_id: !input mode_select
@@ -225,6 +246,9 @@ actions:
           - action: input_boolean.turn_off
             target:
               entity_id: !input override_helper
+          - condition: state
+            entity_id: !input override_helper
+            state: "off"
           - action: persistent_notification.dismiss
             data:
               notification_id: "{{ notice_id }}"
@@ -245,22 +269,31 @@ actions:
                 Modus oder Nachtmerker nicht verfügbar. Prüfe den Modus am
                 Gateway und den Nachtmerker {{ override_helper_entity }}.
                 Es wurde kein Befehl gesendet.
-      - alias: Forget ownership after a known different mode
+      - alias: A revoked marker may only be cleared, never used to return to Auto
         conditions:
           - condition: trigger
             id:
               - clear_override
               - return_auto
-          - condition: template
-            value_template: >-
-              {{ is_state(override_helper_entity, 'on')
-                 and (trigger.id == 'clear_override' or
-                      states(mode_select_entity) in
-                      ['auto', 'normal', 'reduced', 'frost_protection', 'cooling']) }}
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: cleanup
         sequence:
           - action: input_boolean.turn_off
             target:
               entity_id: !input override_helper
+            continue_on_error: true
+          - condition: template
+            value_template: "{{ not is_state(override_helper_entity, 'off') }}"
+          - action: persistent_notification.create
+            data:
+              notification_id: "{{ notice_id }}_cleanup"
+              title: SmartGuard – Nachtmerker prüfen
+              message: >-
+                Eine andere Betriebsart wurde erkannt. Die automatische Rückkehr
+                zu Auto wurde gesperrt. Das Ausschalten des Nachtmerkers
+                {{ override_helper_entity }} ist nicht bestätigt. Prüfe den
+                Schalter und die aktuelle Betriebsart vor dem nächsten Nachtwechsel.
 
 mode: queued
 max: 10

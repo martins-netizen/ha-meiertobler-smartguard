@@ -1,5 +1,28 @@
 {
   "title": "Meier Tobler SmartGuard",
+  "conditions": {
+    "night_guard": {
+      "name": "Nachtumschaltung prüfen",
+      "description": "Prüft die Berechtigung im laufenden SmartGuard-Blueprint für die Nachtumschaltung.",
+      "fields": {
+        "step": {
+          "name": "Prüfschritt",
+          "description": "Zeitpunkt der Prüfung im Blueprint."
+        }
+      }
+    }
+  },
+  "selector": {
+    "night_step": {
+      "options": {
+        "start": "Ausgangslage",
+        "dispatch": "Vor dem Senden",
+        "claim": "Vor dem Setzen des Nachtmerkers",
+        "confirmed": "Bestätigung",
+        "cleanup": "Nachtmerker bereinigen"
+      }
+    }
+  },
   "triggers": {
     "_": {
       "name": "Nachtmerker nicht mehr gültig",
@@ -109,6 +132,9 @@
     },
     "mode_conflict": {
       "message": "Der Modus am Gateway hat sich geändert. Es wurde kein Befehl gesendet. Prüfe den aktuellen Modus."
+    },
+    "night_revoked": {
+      "message": "Die Voraussetzungen für die Nachtumschaltung haben sich geändert. Es wurde kein Befehl gesendet."
     },
     "mode_not_sent": {
       "message": "Der Verbindungsaufbau zu SmartGuard ist fehlgeschlagen. Es wurde kein Befehl gesendet."

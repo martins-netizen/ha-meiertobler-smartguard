@@ -1,0 +1,15 @@
+_:
+  fields:
+    mode_select:
+      required: true
+      selector:
+        entity:
+          filter:
+            - domain: select
+              integration: meiertobler_smartguard
+    override_helper:
+      required: true
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean

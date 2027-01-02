@@ -1,0 +1,16 @@
+night_guard:
+  fields:
+    step:
+      required: true
+      selector:
+        select:
+          translation_key: night_step
+          options:
+            - start
+            - dispatch
+            - claim
+            - confirmed
+            - cleanup
+            - cleanup_notice
+            - mapping
+            - release

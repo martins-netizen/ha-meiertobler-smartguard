@@ -158,6 +158,20 @@ rollback and removal.
 This is an independent community integration, not affiliated with or endorsed
 by Meier Tobler AG. See the [security policy](SECURITY.md).
 
+The development [night blueprint](docs/AUTOMATION_EXAMPLES.md) now checks the
+origin of delayed confirmations and leaves a notice for unresolved requests.
+It checks a restored marker against the known selection on startup, reload
+and re-enabling. Auto is the morning target of a confirmed night switch.
+A later manual change observed by HA, including Normal followed by Heating
+while the automation is disabled, cancels that return. A late helper reply
+cannot restore it. A rename preserves the history of the same entities.
+A different gateway or helper cannot inherit the return. Confirmed cleanup
+retires only the corresponding unchanged warning. See [morning priority and restart limits](docs/AUTOMATION_EXAMPLES.md#morning-priority).
+The integration
+checks the original conditions again under the write lock before sending.
+This blueprint requires the matching night marker trigger and guard
+condition. Wait for a compatible release before re-importing it.
+
 ## Guides and support
 
 - [Installation, updates and recovery](docs/INSTALLATION.md)

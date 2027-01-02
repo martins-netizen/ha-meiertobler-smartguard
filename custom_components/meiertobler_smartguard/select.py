@@ -10,6 +10,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from .api import (
     SmartGuardError,
     SmartGuardModeError,
+    SmartGuardNightRevokedError,
     SmartGuardWriteNotSentError,
     SmartGuardWriteRejectedError,
 )
@@ -23,6 +24,7 @@ from .const import (
 )
 from .data import SmartGuardConfigEntry
 from .entity import SmartGuardEntity
+from .night import REQUESTS
 
 _VALUE_TO_OPTION = {
     value: option for option, value in HK60_SELECTED_MODE_TO_VALUE.items()
@@ -74,17 +76,46 @@ class SmartGuardModeSelect(SmartGuardEntity, SelectEntity):
 
         current = self.current_option
         if current is None:
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="write_failed")
-        try:
-            actual = await self._client.async_set_hk60_selected_mode(
-                self._identity,
-                HK60_SELECTED_MODE_TO_VALUE[option],
-                expected=HK60_SELECTED_MODE_TO_VALUE[current],
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="write_failed"
             )
+        try:
+            request = (
+                self.hass.data.get(REQUESTS, {}).get(self._context.id)
+                if self._context is not None
+                else None
+            )
+            if request is None:
+                actual = await self._client.async_set_hk60_selected_mode(
+                    self._identity,
+                    HK60_SELECTED_MODE_TO_VALUE[option],
+                    expected=HK60_SELECTED_MODE_TO_VALUE[current],
+                )
+            else:
+                if request.watch.binding.device != self._identity or (
+                    self.entity_id,
+                    current,
+                    option,
+                ) != (
+                    request.key[0],
+                    request.expected,
+                    request.target,
+                ):
+                    raise SmartGuardNightRevokedError("night selection changed")
+                actual = await self._client.async_set_hk60_selected_mode(
+                    self._identity,
+                    HK60_SELECTED_MODE_TO_VALUE[option],
+                    expected=HK60_SELECTED_MODE_TO_VALUE[request.expected],
+                    may_send=request.may_send,
+                )
         except SmartGuardModeError as err:
             self.coordinator.publish_mode(err.actual)
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.reason
+            ) from err
+        except SmartGuardNightRevokedError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="night_revoked"
             ) from err
         except SmartGuardWriteNotSentError as err:
             raise HomeAssistantError(

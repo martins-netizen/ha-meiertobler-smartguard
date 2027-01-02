@@ -56,7 +56,7 @@ class NightCondition(Condition):
         if self._step == "cleanup":
             state = hass.states.get(mode)
             return (
-                watch.pending
+                (watch.pending or watch.needs_claim)
                 and hass.states.is_state(marker, "on")
                 and state is not None
                 and state.state in HK60_SELECTED_MODE_OPTIONS
@@ -93,9 +93,16 @@ class NightCondition(Condition):
         ):
             return False
         if self._step == "claim":
+            if not hass.states.is_state(marker, "off"):
+                return False
+            watch.needs_claim = True
             watch.claiming = (watch.changes, context.id)
-            return hass.states.is_state(marker, "off")
-        return not watch.pending and hass.states.is_state(marker, "on")
+            return True
+        return (
+            not watch.pending
+            and not watch.needs_claim
+            and hass.states.is_state(marker, "on")
+        )
 
 
 async def async_get_conditions(hass: HomeAssistant) -> dict[str, type[Condition]]:

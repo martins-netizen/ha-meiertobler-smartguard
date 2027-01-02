@@ -178,12 +178,38 @@ does not turn off, a persistent notice asks you to check it. Only the
 helper may be cleared on a later observation or at the scheduled morning
 check. No mode request is retried.
 
-An unresolved veto survives automation reload and re-enabling for the same
-pair of entities while Home Assistant is running. Seeing the marker off
-resolves it. Only the veto is kept in memory. No permission or queued
-command carries over. A full Home Assistant restart loses this observation.
-If only Heating and the restored marker are then visible, the earlier
-change cannot be reconstructed. Check the marker before the scheduled return.
+### Morning priority
+
+Auto is the target for a confirmed night switch that the automation still
+owns. A newer observed manual choice ends that permission. The priority
+does not grant permission to override that choice.
+
+| After a confirmed night switch | At the scheduled return |
+| --- | --- |
+| Heating remains selected and the marker remains valid | Send Auto once |
+| Auto is already selected | Leave Auto alone |
+| Normal or another mode has been selected | Preserve that selection |
+| Normal and then Heating have been selected | Preserve Heating |
+| An old helper reply arrives after reload or re-enabling | No new permission to return |
+| Mode or marker unavailable | Leave the mode alone and check the notice |
+
+While the automation is disabled or being reloaded in the same HA instance,
+a passive listener watches an existing claim for this select and marker.
+It stops at the first known conflict, when the marker turns off or when the
+automation attaches again. It cannot call services, change the helper or
+contact the gateway. A brief unknown mode alone preserves the claim.
+A new attachment cannot resume a previous action. An outstanding helper
+request cannot become a confirmed night switch across the interruption.
+After the marker has been off, turning it on alone grants no permission.
+Only a fresh confirmed switch can establish ownership again.
+
+A full HA restart clears this in-memory history. At first attachment the
+dedicated restored marker is the existing record of the previous night.
+An on marker with a verified Heating selection and no observed conflict
+still allows one scheduled return. An off or missing marker never authorizes
+a return. If a contradiction occurred before the restart and the marker
+could not be cleared, Heating plus the restored on marker cannot reveal
+that history. Check an unresolved marker before the scheduled return.
 
 Selecting **Heating again while Heating is already selected** produces no
 distinguishable state change. To keep heating manually beyond the morning

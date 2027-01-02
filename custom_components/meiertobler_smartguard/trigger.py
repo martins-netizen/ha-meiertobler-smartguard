@@ -32,8 +32,11 @@ from .night import REQUESTS, WATCHES, NightWatch
 
 _OTHER_MODES = frozenset(HK60_SELECTED_MODE_OPTIONS) - {"heating"}
 
-# Retain only unresolved vetoes across automation reloads. Never retain requests.
-_REVOKED: HassKey[set[tuple[str, str]]] = HassKey("meiertobler_smartguard_revoked")
+# While detached, a callback only tracks continuity. None means it was lost.
+# A missing key permits the initial restored marker check.
+_PAUSED: HassKey[dict[tuple[str, str], CALLBACK_TYPE | None]] = HassKey(
+    "meiertobler_smartguard_night_paused"
+)
 
 TRIGGER_SCHEMA = cv.TRIGGER_BASE_SCHEMA.extend(
     {
@@ -42,6 +45,31 @@ TRIGGER_SCHEMA = cv.TRIGGER_BASE_SCHEMA.extend(
         probatio.Required("override_helper"): cv.entity_domain("input_boolean"),
     }
 )
+
+
+@callback
+def _pause(hass: HomeAssistant, key: tuple[str, str], watch: NightWatch) -> None:
+    """Observe an existing marker without retaining the old action or request."""
+    pauses = hass.data.setdefault(_PAUSED, {})
+    mode, marker = key
+    if watch.pending or watch.needs_claim or hass.states.is_state(marker, STATE_OFF):
+        pauses[key] = None
+        return
+
+    @callback
+    def changed(event: Event[EventStateChangedData]) -> None:
+        """Stop listening as soon as this pair loses its right to return."""
+        new = event.data["new_state"]
+        if new is None:
+            return
+        if (event.data["entity_id"] == mode and new.state in _OTHER_MODES) or (
+            event.data["entity_id"] == marker and new.state == STATE_OFF
+        ):
+            pauses[key] = None
+            unsubscribe()
+
+    unsubscribe = async_track_state_change_event(hass, [mode, marker], changed)
+    pauses[key] = unsubscribe
 
 
 async def async_attach_trigger(
@@ -57,9 +85,14 @@ async def async_attach_trigger(
     watches = hass.data.setdefault(WATCHES, {})
     key = (mode, marker)
     # Duplicate attachments must neither replace a veto nor grant ownership.
-    revoked = hass.data.setdefault(_REVOKED, set())
-    watch = watches.setdefault(key, NightWatch(pending=key in revoked))
-    revoked.discard(key)
+    watch = watches.setdefault(key, NightWatch())
+    pauses = hass.data.setdefault(_PAUSED, {})
+    if key in pauses:
+        unsubscribe_pause = pauses.pop(key)
+        if unsubscribe_pause is None:
+            watch.needs_claim = True
+        else:
+            unsubscribe_pause()
     watch.attachments += 1
 
     @callback
@@ -82,7 +115,10 @@ async def async_attach_trigger(
         """Unknown states cannot establish or undo a known contradiction."""
         if hass.states.is_state(marker, STATE_OFF):
             watch.pending = False
-        elif selection is not None and selection.state in _OTHER_MODES:
+            watch.needs_claim = True
+        elif watch.needs_claim or (
+            selection is not None and selection.state in _OTHER_MODES
+        ):
             watch.pending = True
         reconcile()
 
@@ -98,13 +134,21 @@ async def async_attach_trigger(
         elif new is not None and new.state == STATE_ON:
             if watch.claiming is not None:
                 # An off marker can conceal a change while turn_on is in flight.
-                if (watch.changes, new.context.id) != watch.claiming or (
-                    new.context.id not in hass.data[REQUESTS]
-                ):
-                    watch.pending = True
+                request = hass.data[REQUESTS].get(new.context.id)
+                watch.needs_claim = not (
+                    (watch.changes, new.context.id) == watch.claiming
+                    and request is not None
+                    and request.watch is watch
+                    and request.is_live()
+                )
                 watch.claiming = None
+                if watch.needs_claim:
+                    watch.pending = True
             reconcile()
         else:
+            if new is not None and new.state == STATE_OFF:
+                # An immediate off/on pair can already look on in hass.states.
+                watch.needs_claim = True
             observe(hass.states.get(mode))
 
     @callback
@@ -125,8 +169,7 @@ async def async_attach_trigger(
         watch.attachments -= 1
         if not watch.attachments:
             watches.pop(key)
-            if watch.pending or watch.claiming is not None:
-                revoked.add(key)
+            _pause(hass, key, watch)
         unsubscribe()
         unregister()
 

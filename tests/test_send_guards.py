@@ -32,7 +32,7 @@ async def _intervene(hass, coordinator, gateway, change, morning):
         await toggle(MARKER, "turn_off" if morning else "turn_on")
         if change == "marker_round_trip":
             await toggle(MARKER, "turn_on" if morning else "turn_off")
-    elif change == "disabled":
+    elif change in ("disabled", "reenabled"):
         await hass.services.async_call(
             "automation",
             "turn_off",
@@ -42,6 +42,13 @@ async def _intervene(hass, coordinator, gateway, change, morning):
             },
             blocking=True,
         )
+        if change == "reenabled":
+            await hass.services.async_call(
+                "automation",
+                "turn_on",
+                {"entity_id": "automation.smartguard_blueprint_test"},
+                blocking=True,
+            )
     elif change == "cooling_ended":
         hass.states.async_set(BLUEPRINT_INPUTS["operating_status"], "heating")
     elif change == "mode_round_trip":
@@ -65,6 +72,7 @@ async def _intervene(hass, coordinator, gateway, change, morning):
     [
         (False, "none"),
         (False, "disabled"),
+        (False, "reenabled"),
         (False, "enable_off"),
         (False, "enable_round_trip"),
         (False, "marker_on"),
@@ -74,6 +82,7 @@ async def _intervene(hass, coordinator, gateway, change, morning):
         (False, "mode_round_trip"),
         (True, "none"),
         (True, "disabled"),
+        (True, "reenabled"),
         (True, "marker_off"),
         (True, "marker_round_trip"),
         (True, "mode_round_trip"),

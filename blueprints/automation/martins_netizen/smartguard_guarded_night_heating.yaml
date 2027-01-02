@@ -313,11 +313,12 @@ actions:
             target:
               entity_id: !input override_helper
             continue_on_error: true
-          - condition: template
-            value_template: "{{ not is_state(override_helper_entity, 'off') }}"
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: cleanup_notice
           - action: persistent_notification.create
             data:
-              notification_id: "{{ notice_id }}_cleanup"
+              notification_id: "smartguard_{{ context.id }}_cleanup"
               title: SmartGuard – Nachtmerker prüfen
               message: >-
                 Der Nachtwechsel ist nicht mehr eindeutig zugeordnet.

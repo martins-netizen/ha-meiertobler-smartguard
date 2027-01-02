@@ -19,6 +19,7 @@
         "dispatch": "Before dispatch",
         "claim": "Before setting the marker",
         "confirmed": "Confirmation",
+        "cleanup_notice": "Unconfirmed marker cleanup",
         "release": "Before releasing the marker",
         "mapping": "Check assignment",
         "cleanup": "Marker cleanup"

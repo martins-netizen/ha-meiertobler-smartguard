@@ -218,6 +218,10 @@ correct the inputs and reload the automation with the marker off. Only a new
 confirmed night switch permits a return. Switching back to the first device
 with the old marker on does not recover that permission.
 
+A failed cleanup has its own warning. Once HA observes the marker off, only
+the unchanged notice for that incident is dismissed. An unrelated or replaced
+notice is left alone. A detached observer never dismisses notifications.
+
 HA schedules these times by local calendar second. Enabling or reloading in
 the scheduled second can still arm the timer, even a fraction of a second
 after its start. From the next second there is no catch-up run.

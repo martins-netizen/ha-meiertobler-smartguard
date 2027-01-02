@@ -27,6 +27,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util.hass_dict import HassKey
 
 from .binding import EntityKey, NightBinding
+from .cleanup import resolve_warning
 from .const import DOMAIN, HK60_SELECTED_MODE_OPTIONS
 from .night import REQUESTS, WATCHES, NightWatch
 
@@ -162,6 +163,7 @@ async def async_attach_trigger(
     def observe(selection: State | None) -> None:
         """Unknown states cannot establish or undo a known contradiction."""
         if hass.states.is_state(binding.names[1], STATE_OFF):
+            resolve_warning(hass, binding.names[0], binding.names[1])
             watch.pending = False
             watch.needs_claim = True
         elif watch.needs_claim or (

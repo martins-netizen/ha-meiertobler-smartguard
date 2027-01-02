@@ -11,5 +11,6 @@ night_guard:
             - claim
             - confirmed
             - cleanup
+            - cleanup_notice
             - mapping
             - release

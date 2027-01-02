@@ -19,6 +19,7 @@
         "dispatch": "Vor dem Senden",
         "claim": "Vor dem Setzen des Nachtmerkers",
         "confirmed": "Bestätigung",
+        "cleanup_notice": "Bereinigung des Nachtmerkers nicht bestätigt",
         "release": "Vor dem Ausschalten des Nachtmerkers",
         "mapping": "Zuordnung prüfen",
         "cleanup": "Nachtmerker bereinigen"

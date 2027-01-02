@@ -11,6 +11,7 @@ from homeassistant.helpers.condition import (
 )
 from homeassistant.helpers.typing import ConfigType
 
+from .cleanup import prepare_warning
 from .const import HK60_SELECTED_MODE_OPTIONS
 from .night import REQUESTS, WATCHES, start_request
 
@@ -24,6 +25,7 @@ _SCHEMA = probatio.Schema(
                     "claim",
                     "confirmed",
                     "cleanup",
+                    "cleanup_notice",
                     "mapping",
                     "release",
                 )
@@ -72,6 +74,10 @@ class NightCondition(Condition):
             or not watch.binding.current(hass)
         ):
             return False
+        if self._step == "cleanup_notice":
+            return not hass.states.is_state(marker, "off") and prepare_warning(
+                hass, mode, marker, context.id
+            )
         if self._step == "cleanup":
             state = hass.states.get(mode)
             return (

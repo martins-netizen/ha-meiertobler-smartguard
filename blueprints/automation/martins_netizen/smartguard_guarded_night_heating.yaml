@@ -13,6 +13,12 @@ blueprint:
     stellt die Berechtigung nicht wieder her. Nach einem vollständigen
     Neustart zählt der wiederhergestellte Merker. Prüfe ihn im Zweifel.
 
+    Die Rückkehr gilt nur für dasselbe Gerät, den HK60 und beide Helfer.
+    Nach einer Umbenennung die Auswahl aktualisieren. Bei einem Austausch
+    zuerst die Betriebsart prüfen, den Nachtmerker ausschalten und die
+    Automation mit geprüfter Zuordnung neu laden. Die Schaltzeit gilt für
+    die ganze angegebene Sekunde.
+
     **Einrichtung:** Gehe die Abschnitte 1 bis 4 durch. Lass die beiden Schalter
     während der Einrichtung ausgeschaltet. Die Freigabe schaltest du erst ein,
     wenn diese Automation die Nachtumschaltung übernehmen soll.
@@ -130,6 +136,9 @@ blueprint:
           selector:
             time:
 
+trigger_variables:
+  night_enable: !input enable_helper
+
 variables:
   mode_select_entity: !input mode_select
   operating_status_entity: !input operating_status
@@ -151,12 +160,26 @@ triggers:
     override_helper: !input override_helper
     id: clear_override
 
-conditions:
-  - condition: template
-    value_template: "{{ enable_helper_entity != override_helper_entity }}"
-
 actions:
   - choose:
+      - alias: Stop if the target or either helper no longer matches
+        conditions:
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: mapping
+        sequence:
+          - condition: template
+            value_template: >-
+              {{ trigger.id | default('') != 'return_auto'
+                 or not is_state(override_helper_entity, 'off') }}
+          - action: persistent_notification.create
+            data:
+              notification_id: "{{ notice_id }}_mapping"
+              title: SmartGuard – Zuordnung prüfen
+              message: >-
+                Gerät, Heizkreis oder Helfer sind nicht mehr eindeutig zugeordnet.
+                Es wurde kein Modusbefehl gesendet. Prüfe die Automation und den
+                Nachtmerker {{ override_helper_entity }} vor dem nächsten Wechsel.
       - alias: Select heating only when every safeguard passes
         conditions:
           - condition: trigger
@@ -247,6 +270,9 @@ actions:
             value_template: >-
               {{ is_state(mode_select_entity, 'auto')
                  and states[mode_select_entity].context.id == context.id }}
+          - condition: meiertobler_smartguard.night_guard
+            options:
+              step: release
           - action: input_boolean.turn_off
             target:
               entity_id: !input override_helper

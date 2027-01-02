@@ -203,6 +203,25 @@ request cannot become a confirmed night switch across the interruption.
 After the marker has been off, turning it on alone grants no permission.
 Only a fresh confirmed switch can establish ownership again.
 
+The integration checks the Select registry entry, the loaded gateway identity,
+HK60 and both dedicated helper entries. Renaming an entity keeps its registry
+identity. Update the blueprint input to the new name before the return.
+During a reload a rename preserves both an existing claim and an observed
+veto. Reusing a name for another entity does not transfer permission.
+A changed assignment, a missing device or competing observers block commands
+and show a notice at the next evaluation. Use distinct automation names and
+dedicated helpers. A shared name can flag a conflict but cannot grant a return.
+
+Before reassigning a device or replacing helpers, check the actual mode and
+resolve any outstanding override manually. Set the old and new markers off,
+correct the inputs and reload the automation with the marker off. Only a new
+confirmed night switch permits a return. Switching back to the first device
+with the old marker on does not recover that permission.
+
+HA schedules these times by local calendar second. Enabling or reloading in
+the scheduled second can still arm the timer, even a fraction of a second
+after its start. From the next second there is no catch-up run.
+
 A full HA restart clears this in-memory history. At first attachment the
 dedicated restored marker is the existing record of the previous night.
 An on marker with a verified Heating selection and no observed conflict

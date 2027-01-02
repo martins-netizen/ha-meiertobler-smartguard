@@ -22,11 +22,11 @@ from homeassistant.core import (
     callback,
 )
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util.hass_dict import HassKey
 
+from .binding import EntityKey, NightBinding
 from .const import DOMAIN, HK60_SELECTED_MODE_OPTIONS
 from .night import REQUESTS, WATCHES, NightWatch
 
@@ -37,6 +37,14 @@ _OTHER_MODES = frozenset(HK60_SELECTED_MODE_OPTIONS) - {"heating"}
 _PAUSED: HassKey[dict[tuple[str, str], CALLBACK_TYPE | None]] = HassKey(
     "meiertobler_smartguard_night_paused"
 )
+
+_HISTORY: HassKey[dict[tuple[str, str], NightBinding]] = HassKey(
+    "meiertobler_smartguard_night_history"
+)
+
+# A partial overlap can consume the old observer while its marker is still
+# on. Remember the displaced row independently until an off reattachment.
+_RETIRED: HassKey[set[EntityKey]] = HassKey("meiertobler_smartguard_retired_markers")
 
 TRIGGER_SCHEMA = cv.TRIGGER_BASE_SCHEMA.extend(
     {
@@ -51,8 +59,14 @@ TRIGGER_SCHEMA = cv.TRIGGER_BASE_SCHEMA.extend(
 def _pause(hass: HomeAssistant, key: tuple[str, str], watch: NightWatch) -> None:
     """Observe an existing marker without retaining the old action or request."""
     pauses = hass.data.setdefault(_PAUSED, {})
-    mode, marker = key
-    if watch.pending or watch.needs_claim or hass.states.is_state(marker, STATE_OFF):
+    binding = watch.binding
+    hass.data.setdefault(_HISTORY, {})[key] = binding
+    if (
+        binding.conflict
+        or watch.pending
+        or watch.needs_claim
+        or hass.states.is_state(binding.names[1], STATE_OFF)
+    ):
         pauses[key] = None
         return
 
@@ -62,13 +76,14 @@ def _pause(hass: HomeAssistant, key: tuple[str, str], watch: NightWatch) -> None
         new = event.data["new_state"]
         if new is None:
             return
+        mode, marker = binding.names[:2]
         if (event.data["entity_id"] == mode and new.state in _OTHER_MODES) or (
             event.data["entity_id"] == marker and new.state == STATE_OFF
         ):
             pauses[key] = None
             unsubscribe()
 
-    unsubscribe = async_track_state_change_event(hass, [mode, marker], changed)
+    unsubscribe = binding.listen(hass, changed)
     pauses[key] = unsubscribe
 
 
@@ -84,16 +99,49 @@ async def async_attach_trigger(
     job = HassJob(action)
     watches = hass.data.setdefault(WATCHES, {})
     key = (mode, marker)
-    # Duplicate attachments must neither replace a veto nor grant ownership.
-    watch = watches.setdefault(key, NightWatch())
+    variables = trigger_info.get("variables") or {}
+    enable = variables.get("night_enable")
+    names = (*key, enable) if isinstance(enable, str) else key
+    binding = NightBinding.capture(hass, names)
+    # The alias can detect an edit of all three inputs. It never grants ownership.
+    binding.alias = trigger_info.get("name")
+    watch = watches.setdefault(key, NightWatch(binding))
+    binding = watch.binding
     pauses = hass.data.setdefault(_PAUSED, {})
-    if key in pauses:
-        unsubscribe_pause = pauses.pop(key)
-        if unsubscribe_pause is None:
-            watch.needs_claim = True
+    history = hass.data.setdefault(_HISTORY, {})
+    retired = hass.data.setdefault(_RETIRED, set())
+    for previous, old in list(history.items()):
+        if not binding.overlaps(old):
+            continue
+        history.pop(previous)
+        stop = pauses.pop(previous)
+        if stop is not None:
+            stop()
         else:
-            unsubscribe_pause()
+            watch.needs_claim = True
+        if old.keys[1] != binding.keys[1]:
+            retired.add(old.keys[1])
+        if old.keys != binding.keys or old.conflict:
+            # Never carry the old claim across a changed association, even back
+            # to the original target. Reattach with the marker off to start over.
+            watch.needs_claim = True
+            if not hass.states.is_state(marker, STATE_OFF):
+                binding.conflict = True
+        else:
+            binding.device = old.device
+    if binding.keys[1] in retired:
+        watch.needs_claim = True
+        if hass.states.is_state(marker, STATE_OFF):
+            retired.remove(binding.keys[1])
+        else:
+            binding.conflict = True
+    for active in watches.values():
+        if active is not watch and binding.overlaps(active.binding):
+            active.binding.conflict = binding.conflict = True
+    if watch.attachments:
+        binding.conflict = True
     watch.attachments += 1
+    binding.current(hass)  # Capture the loaded device before any scheduled run.
 
     @callback
     def reconcile() -> None:
@@ -113,7 +161,7 @@ async def async_attach_trigger(
     @callback
     def observe(selection: State | None) -> None:
         """Unknown states cannot establish or undo a known contradiction."""
-        if hass.states.is_state(marker, STATE_OFF):
+        if hass.states.is_state(binding.names[1], STATE_OFF):
             watch.pending = False
             watch.needs_claim = True
         elif watch.needs_claim or (
@@ -126,7 +174,7 @@ async def async_attach_trigger(
     def changed(event: Event[EventStateChangedData]) -> None:
         """Use the event value even if a second change is already in flight."""
         new = event.data["new_state"]
-        if event.data["entity_id"] == mode:
+        if event.data["entity_id"] == binding.names[0]:
             old = event.data["old_state"]
             if old is None or new is None or old.state != new.state:
                 watch.changes += 1
@@ -149,7 +197,7 @@ async def async_attach_trigger(
             if new is not None and new.state == STATE_OFF:
                 # An immediate off/on pair can already look on in hass.states.
                 watch.needs_claim = True
-            observe(hass.states.get(mode))
+            observe(hass.states.get(binding.names[0]))
 
     @callback
     def registered(event: Event) -> None:
@@ -160,7 +208,7 @@ async def async_attach_trigger(
         ):
             reconcile()
 
-    unsubscribe = async_track_state_change_event(hass, [mode, marker], changed)
+    unsubscribe = binding.listen(hass, changed)
     unregister = hass.bus.async_listen(EVENT_SERVICE_REGISTERED, registered)
     observe(hass.states.get(mode))
 

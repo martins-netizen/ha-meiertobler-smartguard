@@ -8,11 +8,14 @@ from dataclasses import dataclass
 from homeassistant.core import Context, HomeAssistant, State
 from homeassistant.util.hass_dict import HassKey
 
+from .binding import NightBinding
+
 
 @dataclass(slots=True)
 class NightWatch:
     """Track revocation independently of the persistent marker's acknowledgement."""
 
+    binding: NightBinding
     pending: bool = False
     # Once off, only a new, confirmed switch can establish ownership.
     needs_claim: bool = False
@@ -40,6 +43,7 @@ class NightRequest:
             not self.owner.done()
             and not self.owner.cancelling()
             and self.watch.attachments == 1
+            and self.watch.binding.current(self.hass)
             and self.hass.data[WATCHES].get(self.key) is self.watch
         )
 

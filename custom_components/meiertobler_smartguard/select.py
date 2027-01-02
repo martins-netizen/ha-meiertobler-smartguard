@@ -92,7 +92,11 @@ class SmartGuardModeSelect(SmartGuardEntity, SelectEntity):
                     expected=HK60_SELECTED_MODE_TO_VALUE[current],
                 )
             else:
-                if (self.entity_id, current, option) != (
+                if request.watch.binding.device != self._identity or (
+                    self.entity_id,
+                    current,
+                    option,
+                ) != (
                     request.key[0],
                     request.expected,
                     request.target,

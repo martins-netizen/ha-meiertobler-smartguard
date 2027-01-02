@@ -11,3 +11,5 @@ night_guard:
             - claim
             - confirmed
             - cleanup
+            - mapping
+            - release

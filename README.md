@@ -164,7 +164,8 @@ It checks a restored marker against the known selection on startup, reload
 and re-enabling. Auto is the morning target of a confirmed night switch.
 A later manual change observed by HA, including Normal followed by Heating
 while the automation is disabled, cancels that return. A late helper reply
-cannot restore it. See [morning priority and restart limits](docs/AUTOMATION_EXAMPLES.md#morning-priority).
+cannot restore it. A rename preserves the history of the same entities.
+A different gateway or helper cannot inherit the return. See [morning priority and restart limits](docs/AUTOMATION_EXAMPLES.md#morning-priority).
 The integration
 checks the original conditions again under the write lock before sending.
 This blueprint requires the matching night marker trigger and guard

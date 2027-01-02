@@ -18,7 +18,15 @@ _SCHEMA = probatio.Schema(
     {
         probatio.Required("options"): {
             probatio.Required("step"): probatio.In(
-                ("start", "dispatch", "claim", "confirmed", "cleanup")
+                (
+                    "start",
+                    "dispatch",
+                    "claim",
+                    "confirmed",
+                    "cleanup",
+                    "mapping",
+                    "release",
+                )
             ),
         }
     }
@@ -51,7 +59,18 @@ class NightCondition(Condition):
         key = (mode, marker)
         hass = self._hass
         watch = hass.data.get(WATCHES, {}).get(key)
-        if watch is None or watch.attachments != 1 or not isinstance(context, Context):
+        if self._step == "mapping":
+            return (
+                watch is None
+                or watch.attachments != 1
+                or not watch.binding.current(hass)
+            )
+        if (
+            watch is None
+            or watch.attachments != 1
+            or not isinstance(context, Context)
+            or not watch.binding.current(hass)
+        ):
             return False
         if self._step == "cleanup":
             state = hass.states.get(mode)
@@ -86,6 +105,9 @@ class NightCondition(Condition):
             return False
         if self._step == "dispatch":
             return request.may_send()
+
+        if self._step == "release":
+            return request.target == "auto" and request.is_live()
 
         # A context can survive several quick polls. Require exactly one transition.
         if watch.changes != request.changes + 1 or not hass.states.is_state(
